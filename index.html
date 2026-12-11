@@ -888,22 +888,7 @@
         <p class="mt-4 font-bold text-blue-600 tracking-widest">SANEGESTÃO</p>
     </div>
 
-    <div id="login-screen" class="fixed inset-0 flex items-center justify-center p-4 z-50">
-        <div id="login-card" class="w-full max-w-md animate-fade">
-            <div class="text-center mb-8">
-                <h1 id="login-brand" class="text-3xl font-black">SANE<span>GESTÃO</span></h1>
-                <p id="login-subtitle" class="text-sm">Controle de Materiais e Equipamentos</p>
-            </div>
-            <form id="login-form" class="space-y-4">
-                <input type="text" id="user" placeholder="Usuário" required class="w-full px-5 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <input type="password" id="pass" placeholder="Senha" required class="w-full px-5 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-lg transition-all">ENTRAR NO SISTEMA</button>
-            </form>
-            <p id="login-version" class="text-center text-xs mt-6">Versão 2.0.0 — Supabase e Offline</p>
-            
-        </div>
-    </div>
-
+    <!-- Login interno removido: a entrada é só pela trava da Central MK (acima). -->
     <button type="button" id="mobile-menu-toggle" class="hidden lg:hidden" aria-label="Abrir menu">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
@@ -935,7 +920,6 @@
                 <div id="admin-menu" class="hidden pt-6 space-y-2">
                     <p class="text-[10px] font-bold text-slate-500 uppercase px-4 mb-2">Administração</p>
                     <button data-tab="admin-wh" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all hover:bg-slate-800 text-slate-400">Armazéns</button>
-                    <button data-tab="admin-users" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all hover:bg-slate-800 text-slate-400">Usuários</button>
                     <button id="nav-admin-suppliers" data-tab="admin-suppliers" class="hidden nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all hover:bg-slate-800 text-slate-400">Fornecedores</button>
                     <button data-tab="admin-config" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all hover:bg-slate-800 text-slate-400">Configurações</button>
                 </div>
@@ -1180,27 +1164,6 @@
                 </div>
             </div>
 
-            <div id="tab-admin-users" class="tab-content">
-                <div class="flex justify-between items-center mb-6">
-                    <h3 class="text-xl font-bold">Equipe e Permissões</h3>
-                    <button onclick="ui.openModal('add-user')" class="bg-slate-800 text-white px-6 py-2 rounded-xl font-bold">+ Novo Usuário</button>
-                </div>
-                <div class="bg-white rounded-3xl shadow-sm overflow-hidden">
-                    <table class="w-full text-left">
-                        <thead class="bg-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                            <tr>
-                                <th class="px-6 py-4">Colaborador</th>
-                                <th class="px-6 py-4">Usuário</th>
-                                <th class="px-6 py-4">Acesso</th>
-                                <th class="px-6 py-4">Localização</th>
-                                <th class="px-6 py-4 text-right">Ações</th>
-                            </tr>
-                        </thead>
-                        <tbody id="table-users" class="text-sm divide-y divide-slate-50"></tbody>
-                    </table>
-                </div>
-            </div>
-
             <div id="tab-admin-suppliers" class="tab-content">
                 <div class="flex justify-between items-center mb-6">
                     <h3 class="text-xl font-bold">Carteira de fornecedores</h3>
@@ -1239,7 +1202,7 @@
                     </div>
                 <div class="bg-white rounded-2xl p-5 shadow-sm space-y-4">
                         <h3 class="font-bold text-slate-800">Backup dos dados</h3>
-                        <p class="text-sm text-slate-500">Exporte uma cópia de segurança de todos os dados (usuários, armazéns, materiais, pedidos, fornecedores e EPI) num arquivo JSON. Guarde o arquivo num lugar seguro — ele contém as senhas dos usuários em formato protegido (hash), não compartilhe.</p>
+                        <p class="text-sm text-slate-500">Exporte uma cópia de segurança de todos os dados (registros antigos de usuários, armazéns, materiais, pedidos, fornecedores e EPI) num arquivo JSON. Guarde o arquivo num lugar seguro e não compartilhe.</p>
                         <div class="flex flex-wrap gap-2">
                             <button onclick="logic.exportBackup()" class="bg-emerald-600 text-white px-4 py-2 rounded-xl text-xs font-bold">Exportar backup (JSON)</button>
                             <label class="bg-slate-200 text-slate-700 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">Importar backup (JSON)<input type="file" accept=".json,application/json" class="hidden" onchange="logic.importBackup(event)"></label>
@@ -1302,25 +1265,6 @@
         const SESSION_KEY = "session_user";
         const IS_FILE_PROTOCOL = window.location.protocol === "file:";
         let xlsxLoaderPromise = null;
-
-        function readSessionUser() {
-            const fromSession = sessionStorage.getItem(SESSION_KEY);
-            if (fromSession) return fromSession;
-            // Compatibilidade com sessões antigas gravadas em localStorage
-            const legacy = localStorage.getItem(SESSION_KEY);
-            if (legacy) {
-                sessionStorage.setItem(SESSION_KEY, legacy);
-                localStorage.removeItem(SESSION_KEY);
-                return legacy;
-            }
-            return null;
-        }
-
-        function writeSessionUser(userObj) {
-            sessionStorage.setItem(SESSION_KEY, JSON.stringify(userObj));
-            // Garante isolamento entre abas/dispositivos
-            localStorage.removeItem(SESSION_KEY);
-        }
 
         function clearSessionUser() {
             sessionStorage.removeItem(SESSION_KEY);
@@ -1606,22 +1550,6 @@
             }
             throw new Error("SHA-256 indisponível neste navegador");
         }
-        async function migrateLegacyPasswords() {
-            try {
-                let changed = false;
-                for (const u of db.state.users || []) {
-                    if (!u.pass_hash && u.pass) {
-                        try {
-                            u.pass_hash = await sha256Hex(auth.normalizeUsername(u.user) + "|" + String(u.pass));
-                            delete u.pass;
-                            changed = true;
-                        } catch (_) {}
-                    }
-                }
-                if (changed) await db.save();
-            } catch (_) {}
-        }
-
         /** Compara se um instante ISO cai no dia de hoje (calendário local). */
         function isLocalToday(iso) {
             if (!iso) return false;
@@ -2023,6 +1951,8 @@
 
         const auth = {
             currentUser: null,
+            _entered: false,
+            _dbReady: false,
             normalizeUsername(value) {
                 return String(value || "").trim().toLowerCase();
             },
@@ -2038,78 +1968,70 @@
                 const v = this.currentUser.permissions?.[permissionKey];
                 return v !== false;
             },
+            /* ---- Identidade: só o login da Central MK ----
+               Não há mais login interno nem criação de usuário aqui dentro.
+               Quem entra é quem a trava da Central liberou (sessão
+               mk-sessao-almoxarifado); o nome/login dela assina pedidos,
+               EPI, bate-papo e histórico. Os registros antigos de
+               usuários (al_users) continuam guardados e sincronizados
+               só como referência (relatórios/histórico), sem apagar nada.
+               O controle de acesso passa a ser as abas liberadas por
+               login na Central; por isso o perfil interno é administrador
+               com visão de todos os armazéns. */
+            centralSession() {
+                try {
+                    const sess = JSON.parse(localStorage.getItem("mk-sessao-almoxarifado") || "null");
+                    if (sess && (sess.nome || sess.login) && sess.exp && Date.now() < sess.exp) return sess;
+                } catch (_) {}
+                return null;
+            },
+            resolveCentralUser() {
+                const sess = this.centralSession();
+                if (sess) {
+                    const login = this.normalizeUsername(sess.login || sess.nome) || "central";
+                    let nome = String(sess.nome || sess.login || "").trim();
+                    if (!nome) {
+                        const antigo = (db.state.users || []).find((u) => this.normalizeUsername(u.user) === login);
+                        nome = (antigo && antigo.name) || login;
+                    }
+                    return { name: nome, user: login, role: "admin", warehouseId: "all", permissions: defaultPermissions("admin"), central: true };
+                }
+                /* Trava liberou sem login cadastrado na Central para este
+                   sistema (primeiro acesso): entra direto, sem criar
+                   administrador interno. */
+                return { name: "Administrador", user: "central", role: "admin", warehouseId: "all", permissions: defaultPermissions("admin"), central: true, semLoginCentral: true };
+            },
             refreshCurrentUser() {
                 if (!this.currentUser) return;
-                const currentUserKey = this.normalizeUsername(this.currentUser.user);
-                const fresh = db.state.users.find((u) => this.normalizeUsername(u.user) === currentUserKey);
-                if (fresh) {
+                const fresh = this.resolveCentralUser();
+                if (fresh.user !== this.currentUser.user || fresh.name !== this.currentUser.name) {
                     this.currentUser = fresh;
-                    writeSessionUser(fresh);
                 }
             },
-            async login(u, p) {
-                db.state = normalizeState(db.state);
-                const usernameKey = this.normalizeUsername(u);
-                const passRaw = String(p || "");
-                const pass = passRaw;
-                const passTrim = passRaw.trim();
-                const hash = await sha256Hex(usernameKey + "|" + pass);
-                const hashTrim = passTrim === pass ? hash : await sha256Hex(usernameKey + "|" + passTrim);
-                const findByCredentials = () => db.state.users.find((x) => {
-                    if (this.normalizeUsername(x.user) !== usernameKey) return false;
-                    const stored = String(x.pass_hash || "");
-                    if (stored) return stored === hash || stored === hashTrim;
-                    const legacy = String(x.pass || "");
-                    if (legacy && (legacy === pass || legacy === passTrim)) {
-                        // Migração preguiçosa: senha antiga em texto claro vira hash no primeiro login.
-                        sha256Hex(usernameKey + "|" + legacy).then((h) => { x.pass_hash = h; delete x.pass; db.save(); }).catch(() => {});
-                        return true;
-                    }
-                    return false;
-                });
-                let found = findByCredentials();
-                if (!found && !db.state.users.length) {
-                    db.state = normalizeState(db.state);
-                    found = findByCredentials();
-                }
-                // Se não encontrou localmente, tenta baixar os usuários do banco e tenta de novo.
-                if (!found && navigator.onLine) {
-                    try {
-                        await db.refreshFromCloud();
-                        db.state = normalizeState(db.state);
-                        found = findByCredentials();
-                    } catch (_) {
-                        // Mantém login local mesmo se sincronização falhar.
-                    }
-                }
-                if (found) {
-                    this.currentUser = found;
-                    writeSessionUser(found);
-                    db.addAuditLog("login", { user: found.user, warehouseId: found.warehouseId });
-                    db.save();
-                    ui.init();
+            enterFromCentral() {
+                if (this._entered) {
+                    try { if (window.aplicarPermissoesAbas) window.aplicarPermissoesAbas(); } catch (_) {}
                     return true;
                 }
+                if (!this._dbReady) return false;
+                this.currentUser = this.resolveCentralUser();
+                this._entered = true;
+                db.addAuditLog("login", { user: this.currentUser.user, via: "central" });
+                ui.init();
+                return true;
+            },
+            check() {
+                /* Só entra quando a trava liberou de fato (depois de conferir
+                   sistema travado e aluguel). Sessão válida sozinha não abre
+                   o app atrás da tela de pagamento/travado. */
+                if (window.__mkGateLiberado) return this.enterFromCentral();
                 return false;
             },
             logout() {
                 db.addAuditLog("logout", { user: this.currentUser?.user || "desconhecido" });
-                db.save().finally(() => {
-                    clearSessionUser();
-                    location.reload();
-                });
-            },
-            check() {
-                const saved = readSessionUser();
-                if (!saved) return false;
-                const fromSession = JSON.parse(saved);
-                const sessionUserKey = this.normalizeUsername(fromSession.user);
-                const found = db.state.users.find((u) => this.normalizeUsername(u.user) === sessionUserKey);
-                if (!found) return false;
-                this.currentUser = found;
-                writeSessionUser(found);
-                ui.init();
-                return true;
+                try { localStorage.removeItem("mk-sessao-almoxarifado"); } catch (_) {}
+                clearSessionUser();
+                db.save().finally(() => { location.reload(); });
             }
         };
 
@@ -2144,7 +2066,7 @@
            a classe "hidden" que o cargo interno usa (dash/global p/ usuário
            básico, reports/suppliers por permissão/cargo continuam escondidos
            mesmo que a Central libere). */
-        var ABAS_TODAS = ["dash", "stock", "global", "requests", "api-control", "reports", "admin-wh", "admin-users", "admin-suppliers", "admin-config"];
+        var ABAS_TODAS = ["dash", "stock", "global", "requests", "api-control", "reports", "admin-wh", "admin-suppliers", "admin-config"];
         function sessaoAtual() {
             try {
                 var s = JSON.parse(localStorage.getItem("mk-sessao-almoxarifado") || "null");
@@ -2203,7 +2125,7 @@
             },
             getAllowedTabs() {
                 if (this.isBasicUser()) return ["stock", "requests", "api-control"];
-                const tabs = ["dash", "stock", "global", "requests", "api-control", "admin-wh", "admin-users"];
+                const tabs = ["dash", "stock", "global", "requests", "api-control", "admin-wh"];
                 if (auth.currentUser?.role === "admin") tabs.push("admin-suppliers");
                 tabs.push("admin-config");
                 if (auth.hasPermission("canManageOrders")) tabs.push("reports");
@@ -2331,7 +2253,6 @@
                     document.getElementById("loader").style.display = "none";
                 }, 500);
 
-                document.getElementById("login-screen").classList.add("hidden");
                 document.getElementById("main-app").classList.remove("hidden");
 
                 auth.refreshCurrentUser();
@@ -2343,9 +2264,7 @@
                 const canAdminMenu = !this.isBasicUser();
                 document.getElementById("admin-menu").classList.toggle("hidden", !canAdminMenu);
                 const whNav = document.querySelector('.nav-btn[data-tab="admin-wh"]');
-                const usersNav = document.querySelector('.nav-btn[data-tab="admin-users"]');
                 if (whNav) whNav.classList.toggle("hidden", !auth.hasPermission("canManageWarehouses"));
-                if (usersNav) usersNav.classList.toggle("hidden", !auth.hasPermission("canManageUsers"));
                 document.getElementById("btn-add-stock").classList.toggle("hidden", !auth.hasPermission("canManageStock"));
                 document.getElementById("btn-import-stock").classList.toggle("hidden", !auth.hasPermission("canManageStock"));
                 document.getElementById("btn-open-request").classList.toggle("hidden", !auth.hasPermission("canRequestItems"));
@@ -2501,74 +2420,6 @@
                     return;
                 }
 
-                if (type === "add-user") {
-                    if (!auth.hasPermission("canManageUsers")) return alert("Você não tem permissão para gerenciar usuários.");
-                    const whOptions = `<option value="all">Todos (Geral)</option>${db.state.warehouses.map((w) => `<option value="${w.id}">${w.name}</option>`).join("")}`;
-                    content.innerHTML = `
-                        <div class="p-8">
-                            <h3 class="text-xl font-bold mb-6">Novo Usuário</h3>
-                            <form onsubmit="logic.addUser(event)" class="space-y-4">
-                                <input type="text" id="u-name" placeholder="Nome completo" required class="w-full p-3 border rounded-xl">
-                                <input type="text" id="u-user" placeholder="Usuário" required class="w-full p-3 border rounded-xl">
-                                <input type="password" id="u-pass" placeholder="Senha" required class="w-full p-3 border rounded-xl">
-                                <select id="u-role" class="w-full p-3 border rounded-xl" onchange="logic.syncNewUserPermissionDefaults()">
-                                    <option value="almoxarife">Almoxarife</option>
-                                    <option value="usuario">Usuário (somente pedidos)</option>
-                                    <option value="admin">Administrador</option>
-                                </select>
-                                <select id="u-wh" class="w-full p-3 border rounded-xl">${whOptions}</select>
-                                <div class="space-y-2 rounded-xl border border-slate-200 p-3 bg-slate-50/80">
-                                    <p class="text-xs font-bold text-slate-500 uppercase">Permissões extras</p>
-                                    <label class="flex items-start gap-2 text-sm cursor-pointer">
-                                        <input type="checkbox" id="u-can-ipi" class="mt-0.5">
-                                        <span><b>Controle de EPI</b> — pode solicitar/registrar EPI no armazém, conforme a política do gestor.</span>
-                                    </label>
-                                    <label class="flex items-start gap-2 text-sm cursor-pointer">
-                                        <input type="checkbox" id="u-can-chat" class="mt-0.5" checked>
-                                        <span><b>Bate-papo da equipe</b> — exibe o botão de chat no canto da tela.</span>
-                                    </label>
-                                </div>
-                                <button type="submit" class="w-full bg-slate-800 text-white py-4 rounded-xl font-bold">CRIAR USUÁRIO</button>
-                                <button type="button" onclick="ui.closeModal()" class="w-full text-slate-400 py-2">Cancelar</button>
-                            </form>
-                        </div>
-                    `;
-                    setTimeout(() => logic.syncNewUserPermissionDefaults(), 0);
-                    return;
-                }
-
-                if (type === "edit-user") {
-                    const canManageUsers = auth.hasPermission("canManageUsers");
-                    const canGrantIpi = ["admin", "almoxarife"].includes(normalizeRoleValue(auth.currentUser?.role));
-                    if (!canManageUsers && !canGrantIpi) return alert("Você não tem permissão para gerenciar usuários.");
-                    const user = db.state.users.find((u) => u.user === normalizeUserLoginKey(payload));
-                    if (!user) return;
-                    const p = { ...defaultPermissions(user.role), ...user.permissions };
-                    const permCheckbox = (perm) => `
-                                    <label class="flex items-center gap-3 text-sm">
-                                        <input type="checkbox" id="perm-${perm}" ${p[perm] ? "checked" : ""}>
-                                        <span>${formatPermissionLabelPt(perm)}</span>
-                                    </label>`;
-                    content.innerHTML = `
-                        <div class="p-8 max-h-[85vh] overflow-y-auto">
-                            <h3 class="text-xl font-bold mb-2">Permissões de ${user.name}</h3>
-                            <p class="text-xs text-slate-400 mb-2">Usuário: ${user.user}</p>
-                            <p class="text-xs text-slate-500 mb-6 leading-relaxed">O <b>bate-papo da equipe</b> aparece no canto inferior direito após o login. Desmarque para impedir o acesso (útil para usuários que só solicitam material). O perfil <b>administrador</b> continua podendo abrir o bate-papo independentemente desta opção.</p>
-                            <form onsubmit="logic.updateUserPermissions(event, '${user.user}')" class="space-y-3">
-                                ${(canManageUsers ? CORE_PERMISSION_KEYS : ["canRequestIpi"]).map((perm) => permCheckbox(perm)).join("")}
-                                ${canManageUsers ? `<div class="pt-4 mt-2 border-t border-slate-200">
-                                    <p class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">Meu estoque — colunas visíveis</p>
-                                    <p class="text-[11px] text-slate-400 mb-3">Desmarque para ocultar na tabela: Código, Item, Categoria, Área, Qtd, Mínimo, Status, Entrada, Saída.</p>
-                                    ${STOCK_TABLE_COLUMN_KEYS.map((perm) => permCheckbox(perm)).join("")}
-                                </div>` : `<p class="text-xs text-slate-500">Almoxarife pode alterar somente a permissão "Solicitar EPI adicional".</p>`}
-                                <button type="submit" class="w-full bg-blue-600 text-white py-3 rounded-xl font-bold">Salvar Permissões</button>
-                                <button type="button" onclick="ui.closeModal()" class="w-full text-slate-400 py-2">Cancelar</button>
-                            </form>
-                        </div>
-                    `;
-                    return;
-                }
-
                 if (type === "add-supplier") {
                     if (auth.currentUser?.role !== "admin") return alert("Somente administrador pode cadastrar fornecedores.");
                     content.innerHTML = `
@@ -2702,7 +2553,7 @@
             toggleTeamChatPanel() {
                 if (!auth.currentUser) return;
                 if (!canAccessTeamChat(auth.currentUser)) {
-                    alert("Bate-papo desativado para este perfil. Ative a permissão «Usar bate-papo da equipe» em Usuários → Permissões.");
+                    alert("Bate-papo desativado para este perfil.");
                     return;
                 }
                 const panel = document.getElementById("team-chat-panel");
@@ -2783,7 +2634,6 @@
                 if (t === "global") this.renderGlobalSearch();
                 this.renderRequests();
                 this.renderApiControl();
-                this.renderAdminUsers();
                 this.renderAdminWarehouses();
                 if (auth.currentUser?.role === "admin") {
                     this.renderHistory();
@@ -2798,7 +2648,6 @@
                 this.renderGlobalSearch();
                 this.renderRequests();
                 this.renderApiControl();
-                this.renderAdminUsers();
                 this.renderAdminWarehouses();
                 this.renderReportFilters();
                 if (auth.currentUser?.role === "admin") {
@@ -2815,6 +2664,10 @@
                 const prev = userSelect.value;
                 const options = ['<option value="">Todos os usuários</option>']
                     .concat(db.state.users.map((u) => `<option value="${u.user}">${u.name} (${u.user})</option>`));
+                const cu = auth.currentUser;
+                if (cu && cu.user && !db.state.users.some((u) => u.user === cu.user)) {
+                    options.push(`<option value="${cu.user}">${cu.name} (${cu.user})</option>`);
+                }
                 userSelect.innerHTML = options.join("");
                 if (prev && Array.from(userSelect.options).some((o) => o.value === prev)) userSelect.value = prev;
                 const monthInput = document.getElementById("report-ref-month");
@@ -3069,7 +2922,7 @@
                     const canAll = u && (u.role === "admin" || u.warehouseId === "all" || auth.hasPermission("canSearchAllWarehouses"));
                     const msg = canAll
                         ? "Digite um termo para buscar em todos os armazéns cadastrados."
-                        : "Digite um termo para buscar no seu armazém. O administrador pode liberar a busca em todos os armazéns (Usuários → Permissões).";
+                        : "Digite um termo para buscar no seu armazém.";
                     if (container) container.innerHTML = `<div class="text-slate-400">${msg}</div>`;
                     return;
                 }
@@ -3346,26 +3199,6 @@
                 if (empForm) empForm.classList.toggle("opacity-60", !canManageApi);
                 if (issueForm) issueForm.classList.toggle("opacity-60", !canIssueIpi);
             },
-            renderAdminUsers() {
-                const tbody = document.getElementById("table-users");
-                const canManageUsers = auth.hasPermission("canManageUsers");
-                const canGrantIpi = ["admin", "almoxarife"].includes(normalizeRoleValue(auth.currentUser?.role));
-                tbody.innerHTML = db.state.users.map((u) => {
-                    const wh = u.warehouseId === "all" ? "Todos" : warehouseDisplayName(u.warehouseId);
-                    return `
-                        <tr>
-                            <td class="px-6 py-4 font-semibold">${u.name}</td>
-                            <td class="px-6 py-4">${u.user}</td>
-                            <td class="px-6 py-4 uppercase text-xs">${formatRolePt(u.role)}</td>
-                            <td class="px-6 py-4">${wh}</td>
-                            <td class="px-6 py-4 text-right">
-                                ${(canManageUsers || canGrantIpi) ? `<button onclick="ui.openModal('edit-user', '${u.user}')" class="bg-slate-100 px-3 py-1 rounded-lg text-xs font-bold">Permissões</button>` : '<span class="text-xs text-slate-400">Sem permissão</span>'}
-                                ${canManageUsers ? `<button onclick="logic.deleteUser('${u.user}')" class="bg-red-100 text-red-600 px-3 py-1 rounded-lg text-xs font-bold ml-2">Excluir</button>` : ""}
-                            </td>
-                        </tr>
-                    `;
-                }).join("");
-            },
             whClearCardHighlight() {
                 document.querySelectorAll(".wh-card").forEach((c) => c.classList.remove("ring-2", "ring-sky-500", "ring-offset-2"));
             },
@@ -3551,7 +3384,7 @@
                 e.preventDefault();
                 if (!auth.currentUser) return;
                 if (!canAccessTeamChat(auth.currentUser)) {
-                    alert("Você não tem permissão para usar o bate-papo. Peça ao administrador para ativar em Usuários → Permissões.");
+                    alert("Você não tem permissão para usar o bate-papo.");
                     return;
                 }
                 const input = document.getElementById("team-chat-input");
@@ -4348,89 +4181,11 @@
                 if (!this.must("canManageWarehouses", "Sem permissão para excluir armazém.")) return;
                 if (db.state.warehouses.length <= 1) return alert("É necessário manter ao menos um armazém.");
                 const linkedItems = db.state.items.some((i) => i.warehouseId === warehouseId);
-                const linkedUsers = db.state.users.some((u) => u.warehouseId === warehouseId);
-                if (linkedItems || linkedUsers) return alert("Remova itens/usuários vinculados antes de excluir o armazém.");
+                if (linkedItems) return alert("Remova os itens vinculados antes de excluir o armazém.");
                 const whDel = db.state.warehouses.find((w) => w.id === warehouseId);
                 try { if (window.__alSbRegistrarExclusao) window.__alSbRegistrarExclusao("warehouses", "al_warehouses", warehouseId, "armazem", "Armazém excluído: " + (whDel ? whDel.name : warehouseId)); } catch (e) {}
                 db.state.warehouses = db.state.warehouses.filter((w) => w.id !== warehouseId);
                 db.addAuditLog("warehouse_deleted", { warehouseId });
-                await db.save();
-                ui.renderAll();
-            },
-            syncNewUserPermissionDefaults() {
-                const role = document.getElementById("u-role")?.value || "usuario";
-                const ipi = document.getElementById("u-can-ipi");
-                const chat = document.getElementById("u-can-chat");
-                if (!ipi || !chat) return;
-                if (role === "admin" || role === "almoxarife") {
-                    ipi.checked = true;
-                    chat.checked = true;
-                } else {
-                    ipi.checked = false;
-                    chat.checked = true;
-                }
-            },
-            async addUser(e) {
-                e.preventDefault();
-                if (!this.must("canManageUsers", "Sem permissão para cadastrar usuários.")) return;
-                const user = normalizeUserLoginKey(document.getElementById("u-user").value);
-                if (!user) return alert("Informe o nome de usuário (login).");
-                if (db.state.users.some((u) => u.user.toLowerCase() === user.toLowerCase())) return alert("Usuário já existe.");
-                const role = document.getElementById("u-role").value;
-                const basePerms = { ...defaultPermissions(role) };
-                const ckI = document.getElementById("u-can-ipi");
-                const ckC = document.getElementById("u-can-chat");
-                if (ckI) basePerms.canRequestIpi = !!ckI.checked;
-                if (ckC) basePerms.canUseChat = !!ckC.checked;
-                const newUser = {
-                    name: document.getElementById("u-name").value.trim(),
-                    user,
-                    pass_hash: await sha256Hex(user + "|" + document.getElementById("u-pass").value),
-                    role,
-                    warehouseId: document.getElementById("u-wh").value,
-                    permissions: basePerms,
-                    updatedAt: nowIso()
-                };
-                db.state.users.push(newUser);
-                db.addAuditLog("user_created", { targetUser: newUser.user, warehouseId: newUser.warehouseId });
-                await db.save();
-                ui.closeModal();
-                ui.renderAll();
-            },
-            async updateUserPermissions(e, username) {
-                e.preventDefault();
-                const canManageUsers = auth.hasPermission("canManageUsers");
-                const canGrantIpi = ["admin", "almoxarife"].includes(normalizeRoleValue(auth.currentUser?.role));
-                if (!canManageUsers && !canGrantIpi) return alert("Sem permissão para alterar permissões.");
-                const key = normalizeUserLoginKey(username);
-                const user = db.state.users.find((u) => u.user === key);
-                if (!user) return;
-                const perms = { ...defaultPermissions(user.role), ...user.permissions };
-                const editableKeys = canManageUsers ? ALL_USER_PERMISSION_FORM_KEYS : ["canRequestIpi"];
-                editableKeys.forEach((perm) => {
-                    const el = document.getElementById(`perm-${perm}`);
-                    if (el) perms[perm] = el.checked;
-                });
-                user.permissions = perms;
-                user.updatedAt = nowIso();
-                db.addAuditLog("user_permissions_updated", { targetUser: user.user });
-                await db.save();
-                auth.refreshCurrentUser();
-                ui.closeModal();
-                ui.renderAll();
-            },
-            async deleteUser(username) {
-                if (!this.must("canManageUsers", "Sem permissão para excluir usuários.")) return;
-                const key = normalizeUserLoginKey(username);
-                const target = db.state.users.find((u) => u.user === key);
-                if (!target) return;
-                const adminCount = db.state.users.filter((u) => u.role === "admin").length;
-                if (target.role === "admin" && adminCount <= 1) return alert("Não é possível excluir o último administrador.");
-                if (target.user === auth.currentUser.user) return alert("Não é possível excluir seu próprio usuário.");
-                const usrDel = db.state.users.find((u) => u.user === key);
-                try { if (window.__alSbRegistrarExclusao) window.__alSbRegistrarExclusao("users", "al_users", key, "usuario", "Usuário excluído: " + (usrDel ? usrDel.name : key)); } catch (e) {}
-                db.state.users = db.state.users.filter((u) => u.user !== key);
-                db.addAuditLog("user_deleted", { targetUser: username });
                 await db.save();
                 ui.renderAll();
             },
@@ -4699,8 +4454,8 @@
                 bindNav();
                 registerServiceWorker();
                 await db.load();
-                await migrateLegacyPasswords();
                 ui.applySettings();
+                auth._dbReady = true;
                 auth.check();
 
                 const logoField = document.getElementById("cfg-report-logo");
@@ -4766,20 +4521,13 @@
                 });
                 startRealtimeSync();
 
-                document.getElementById("login-form").onsubmit = async (e) => {
-                    e.preventDefault();
-                    const u = document.getElementById("user").value.trim();
-                    const p = document.getElementById("pass").value;
-                    if (!(await auth.login(u, p))) {
-                        alert("Acesso inválido.\n\nVerifique usuário e senha com o administrador do sistema.");
-                    }
-                };
             } catch (err) {
                 console.error("Erro no bootstrap do app:", err);
             } finally {
                 hideLoader();
             }
         };
+        window.db = db; window.auth = auth; window.ui = ui; window.logic = logic;
     </script>
 <script>
 (function(){
@@ -4799,11 +4547,11 @@ function lsGet(k){ try { var v = localStorage.getItem(k); return v ? JSON.parse(
 function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
 function lsDel(k){ try { localStorage.removeItem(k); } catch(e){} }
 function show(id){ ["mk-gate-check","mk-gate-locked","mk-gate-login","mk-gate-forgot","mk-gate-pay","mk-gate-encerrado"].forEach(function(x){ var el = $(x); if(el) el.style.display = (x === id) ? "" : "none"; }); }
-function liberar(){ var g = $("mk-gate"); if(g) g.style.display = "none"; }
+function liberar(){ var g = $("mk-gate"); if(g) g.style.display = "none"; window.__mkGateLiberado = true; try { if(window.auth && auth.enterFromCentral) auth.enterFromCentral(); } catch(e){} try { window.dispatchEvent(new CustomEvent("mk-gate-liberado")); } catch(e){} }
 
 /* ==========================================================================
    ALUGUEL COM PIX — trava de aluguel (Central de Uso MK, tabela `alugueis`)
-   Vem DEPOIS do login interno e ANTES de liberar as abas: sem linha de
+   Vem DEPOIS do login da Central e ANTES de liberar as abas: sem linha de
    aluguel o acesso é livre; vigente dentro do prazo entra normal (aviso
    quando faltam 3 dias ou menos); vencido mostra a tela de pagamento com
    QR Code Pix + copia-e-cola; ativo=false mostra "encerrado".
@@ -5782,7 +5530,7 @@ window.addEventListener("focus", function(){ if(loaded && navigator.onLine){ cyc
    3) Importar Excel com prévia para conferir antes de confirmar.
    4) Backup JSON (exportar/importar) nas Configurações.
    5) Editar/excluir materiais, fornecedores, armazéns e funcionários de EPI.
-   6) Primeiro acesso: criar o administrador (sem senha padrão embutida).
+   6) (Removido) Primeiro acesso sem criar administrador: a entrada é só pela Central MK.
    ========================================================================== */
 (function(){
 "use strict";
@@ -6331,82 +6079,11 @@ ui.openModal = function(type, payload){
   }
   var r = _alRawOpenModal.apply(ui, arguments);
   if(type === "add-supplier" || type === "add-item"){ ocrInsertButton(); }
-  if(type === "edit-user"){
-    try {
-      var user = (db.state.users || []).find(function(x){ return auth.normalizeUsername(x.user) === auth.normalizeUsername(payload); });
-      var h3 = document.querySelector("#modal-content h3");
-      if(user && h3){
-        var div = document.createElement("div");
-        div.className = "mb-3";
-        div.innerHTML = '<label class="text-xs font-bold text-slate-500 uppercase">Nome</label><input type="text" id="eu-name" class="w-full border rounded-xl px-3 py-2" value="' + escHtml(user.name || "") + '">';
-        h3.parentNode.insertBefore(div, h3.nextSibling);
-        micAttach(document.getElementById("eu-name"));
-      }
-    } catch(e){}
-  }
   micEnhanceModal();
   return r;
 };
-var _alRawUpdateUserPermissions = logic.updateUserPermissions;
-logic.updateUserPermissions = async function(e, username){
-  await _alRawUpdateUserPermissions.apply(logic, arguments);
-  try {
-    var nameEl = document.getElementById("eu-name");
-    if(!nameEl) return;
-    var name = (nameEl.value || "").trim();
-    if(!name) return;
-    var u = (db.state.users || []).find(function(x){ return auth.normalizeUsername(x.user) === auth.normalizeUsername(username); });
-    if(u && u.name !== name){ u.name = name; u.updatedAt = nowIso(); await db.save(); ui.renderAll(); }
-  } catch(err){}
-};
-
-/* ---------- 6) PRIMEIRO ACESSO: CRIAR O ADMINISTRADOR ---------- */
-function checkFirstRun(){
-  try {
-    if(!window.db || !db.state) return;
-    if((db.state.users || []).length) return;
-    var form = document.getElementById("login-form");
-    var setup = document.getElementById("first-run-setup");
-    if(form && setup){ form.classList.add("hidden"); setup.classList.remove("hidden"); }
-  } catch(e){}
-}
-function installFirstRun(){
-  var card = document.getElementById("login-card");
-  if(!card || document.getElementById("first-run-setup")) return;
-  var div = document.createElement("div");
-  div.id = "first-run-setup";
-  div.className = "hidden";
-  div.innerHTML = '<h3 class="text-lg font-bold mb-1">Criar o administrador</h3>'
-    + '<p class="text-sm text-slate-500 mb-4">Primeiro acesso: crie o usuário administrador do sistema. Guarde bem a senha.</p>'
-    + '<form id="first-run-form" class="space-y-3">'
-    + '<input type="text" id="fr-name" placeholder="Nome completo" required class="w-full px-4 py-3 rounded-xl border border-slate-300 outline-none">'
-    + '<input type="text" id="fr-user" placeholder="Login (ex.: claudinho)" required class="w-full px-4 py-3 rounded-xl border border-slate-300 outline-none" autocapitalize="off">'
-    + '<input type="password" id="fr-pass" placeholder="Senha (mín. 4 caracteres)" required minlength="4" class="w-full px-4 py-3 rounded-xl border border-slate-300 outline-none">'
-    + '<input type="password" id="fr-pass2" placeholder="Confirmar senha" required class="w-full px-4 py-3 rounded-xl border border-slate-300 outline-none">'
-    + '<button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl">Criar administrador e entrar</button></form>';
-  card.appendChild(div);
-  document.getElementById("first-run-form").addEventListener("submit", async function(e){
-    e.preventDefault();
-    var name = (document.getElementById("fr-name").value || "").trim();
-    var user = (document.getElementById("fr-user").value || "").trim().toLowerCase();
-    var pass = document.getElementById("fr-pass").value || "";
-    var pass2 = document.getElementById("fr-pass2").value || "";
-    if(!name || !user){ alert("Informe o nome e o login."); return; }
-    if(pass.length < 4){ alert("A senha precisa ter ao menos 4 caracteres."); return; }
-    if(pass !== pass2){ alert("As senhas não conferem."); return; }
-    try {
-      var hash = await sha256Hex(user + "|" + pass);
-      db.state.users.push({ name: name, user: user, pass_hash: hash, role: "admin", warehouseId: "all", permissions: defaultPermissions("admin"), createdAt: nowIso(), updatedAt: nowIso() });
-      await db.save();
-      document.getElementById("first-run-setup").classList.add("hidden");
-      document.getElementById("login-form").classList.remove("hidden");
-      await auth.login(user, pass);
-    } catch(err){ alert("Não consegui criar o administrador. Tente de novo."); }
-  });
-}
-window.addEventListener("al-loaded", function(){ installFirstRun(); checkFirstRun(); });
-window.addEventListener("load", function(){ setTimeout(function(){ installFirstRun(); checkFirstRun(); micEnhanceStatic(); }, 400); });
-if(document.readyState === "complete"){ setTimeout(function(){ installFirstRun(); checkFirstRun(); micEnhanceStatic(); }, 400); }
+window.addEventListener("load", function(){ setTimeout(function(){ micEnhanceStatic(); }, 400); });
+if(document.readyState === "complete"){ setTimeout(function(){ micEnhanceStatic(); }, 400); }
 })();
 </script>
 
