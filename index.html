@@ -2106,6 +2106,42 @@
             requestAnimationFrame(tick);
         }
 
+        /* ---------------- Permissões por aba (Central MK) ----------------
+           A Central salva abas={"almoxarifado":[...]} no registro do login
+           (tabela logins). Sem abas na sessão, tudo liberado; com abas, só
+           as marcadas. A regra só ESCONDE via style.display — nunca remove
+           a classe "hidden" que o cargo interno usa (dash/global p/ usuário
+           básico, reports/suppliers por permissão/cargo continuam escondidos
+           mesmo que a Central libere). */
+        var ABAS_TODAS = ["dash", "stock", "global", "requests", "api-control", "reports", "admin-wh", "admin-users", "admin-suppliers", "admin-config"];
+        function sessaoAtual() {
+            try {
+                var s = JSON.parse(localStorage.getItem("mk-sessao-almoxarifado") || "null");
+                if (s && s.nome && s.exp && Date.now() < s.exp) return s;
+            } catch (e) {}
+            return null;
+        }
+        function abasLiberadas() {
+            var s = sessaoAtual();
+            if (!s || !s.abas || !s.abas.length) return ABAS_TODAS.slice();
+            return ABAS_TODAS.filter(function (t) { return s.abas.indexOf(t) !== -1; });
+        }
+        window.aplicarPermissoesAbas = function () {
+            var ok = abasLiberadas();
+            document.querySelectorAll(".nav-btn").forEach(function (b) {
+                var tab = b.getAttribute("data-tab");
+                b.style.display = (ok.indexOf(tab) !== -1) ? "" : "none";
+            });
+            /* Se a aba atual deixou de ser liberada e o app já está aberto,
+               vai para a primeira aba liberada que o cargo interno permite. */
+            var mainApp = document.getElementById("main-app");
+            if (mainApp && !mainApp.classList.contains("hidden") && auth && auth.currentUser && ok.indexOf(ui.currentTab) === -1) {
+                for (var i = 0; i < ok.length; i++) {
+                    if (ui.isTabAllowed(ok[i])) { ui.activateTab(ok[i]); break; }
+                }
+            }
+        };
+
         const ui = {
             currentTab: "dash",
             lastSyncAt: null,
@@ -2155,6 +2191,7 @@
                 if (alertsBox) alertsBox.classList.toggle("hidden", isBasic);
             },
             activateTab(tab) {
+                if (ABAS_TODAS.indexOf(tab) !== -1 && abasLiberadas().indexOf(tab) === -1) return;
                 if (!this.isTabAllowed(tab)) return;
                 this.currentTab = tab;
                 document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("nav-active"));
@@ -2310,6 +2347,9 @@
                 db.refreshFromCloud().catch(() => {});
                 if (this.isBasicUser()) this.activateTab("stock");
                 else this.currentTab = document.querySelector(".nav-btn.nav-active")?.dataset?.tab || "dash";
+                /* Trava de abas da Central: esconde os botões não liberados
+                   (só esconde; nunca mostra o que o cargo interno esconde). */
+                try { if (window.aplicarPermissoesAbas) window.aplicarPermissoesAbas(); } catch (_) {}
             },
             updateCloudStatus(mode) {
                 const status = document.getElementById("status-cloud");
@@ -4750,6 +4790,26 @@ function temSistema(sistemas, codigo){
   if(!sistemas) return false;
   return String(sistemas).split(",").map(function(s){ return s.trim(); }).indexOf(codigo) !== -1;
 }
+function abasDoRegistro(reg){
+  if(!reg || reg.abas == null) return null;
+  var a = reg.abas;
+  if(typeof a === "string"){ try { a = JSON.parse(a); } catch(e){ return null; } }
+  if(!a || typeof a !== "object") return null;
+  var lista = a[APP];
+  if(!Array.isArray(lista) || !lista.length) return null;
+  return lista.map(function(x){ return String(x); });
+}
+function fetchJsonComAbas(url){
+  return fetchTimeout(url, { headers: headers() }, 5000)
+    .then(function(r){
+      if(r.ok) return r.json();
+      if(url.indexOf(",abas") !== -1){
+        return fetchTimeout(url.replace(",abas", ""), { headers: headers() }, 5000)
+          .then(function(r2){ if(!r2.ok) throw new Error("http " + r2.status); return r2.json(); });
+      }
+      throw new Error("http " + r.status);
+    });
+}
 function sessaoValida(){
   var s = lsGet(SES_KEY);
   return !!(s && s.nome && s.exp && Date.now() < s.exp);
@@ -4784,26 +4844,26 @@ function entrar(){
   btn.disabled = true; btn.textContent = "Entrando...";
   errEl.textContent = "";
   sha256hex(login + "|" + senha).then(function(hash){
-    return fetchTimeout(SB_URL + "/rest/v1/logins?login=eq." + encodeURIComponent(login) + "&select=senha_hash,sistemas,ativo,nome", { headers: headers() }, 5000)
-      .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.json(); })
+    return fetchJsonComAbas(SB_URL + "/rest/v1/logins?login=eq." + encodeURIComponent(login) + "&select=senha_hash,sistemas,ativo,nome,abas")
       .then(function(rows){
         var reg = (rows && rows[0]) || null;
-        if(validarLogin(reg, hash)){ return { ok: true, nome: reg.nome }; }
+        if(validarLogin(reg, hash)){ return { ok: true, nome: reg.nome, abas: abasDoRegistro(reg) }; }
         return { ok: false };
       })
       .catch(function(){
         var cache = lsGet(LOGINS_KEY) || [];
         var reg2 = null;
         for(var i = 0; i < cache.length; i++){ if(cache[i].login === login){ reg2 = cache[i]; break; } }
-        if(reg2 && validarLogin(reg2, hash)){ return { ok: true, nome: reg2.nome, offline: true }; }
+        if(reg2 && validarLogin(reg2, hash)){ return { ok: true, nome: reg2.nome, abas: abasDoRegistro(reg2), offline: true }; }
         if(!reg2){ throw new Error("sem-conexao"); }
         return { ok: false };
       });
   }).then(function(res){
     btn.disabled = false; btn.textContent = "Entrar";
     if(res && res.ok){
-      lsSet(SES_KEY, { nome: res.nome, login: login, exp: Date.now() + SES_HORAS * 3600 * 1000 });
+      lsSet(SES_KEY, { nome: res.nome, login: login, exp: Date.now() + SES_HORAS * 3600 * 1000, abas: res.abas || null });
       liberar();
+      if(window.aplicarPermissoesAbas){ try { window.aplicarPermissoesAbas(); } catch(e){} }
     } else {
       var m = registrarFalha();
       if(m > 0){ errEl.textContent = "Login ou senha errados. Aparelho bloqueado por " + BLOQ_MIN + " minutos."; }
@@ -4864,9 +4924,12 @@ function main(){
         show("mk-gate-locked");
         return;
       }
-      if(sessaoValida()){ liberar(); return; }
-      return fetchTimeout(SB_URL + "/rest/v1/logins?ativo=eq.true&select=login,senha_hash,sistemas,ativo,nome", { headers: headers() }, 5000)
-        .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.json(); })
+      if(sessaoValida()){
+        liberar();
+        if(window.aplicarPermissoesAbas){ try { window.aplicarPermissoesAbas(); } catch(e){} }
+        return;
+      }
+      return fetchJsonComAbas(SB_URL + "/rest/v1/logins?ativo=eq.true&select=login,senha_hash,sistemas,ativo,nome,abas")
         .then(function(rows){
           var lista = (rows || []).filter(function(x){ return temSistema(x.sistemas, APP); });
           var temLogin = lista.length > 0;
