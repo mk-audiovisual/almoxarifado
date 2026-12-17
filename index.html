@@ -91,7 +91,7 @@
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0284c7">
-    <title>SaneGestão Pro - Controle de Almoxarifado v7</title>
+    <title>SaneGestão Pro - Controle de Almoxarifado v8</title>
     <link rel="stylesheet" href="./tailwind.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -1032,7 +1032,7 @@
                 </div>
                 <div id="user-info" class="text-right flex flex-col items-end gap-2">
                     <div class="flex items-center gap-2">
-                        <span class="mk-version-seal" title="Versão do aplicativo">v7</span>
+                        <span class="mk-version-seal" title="Versão do aplicativo">v8</span>
                         <button type="button" id="mkTutorialBtn" class="mk-tutorial-btn" aria-haspopup="dialog" title="Tutorial em vídeo">▶ Aprenda comigo</button>
                     </div>
                     <div class="flex items-center gap-1 rounded-xl border border-slate-200 bg-white/90 p-1 shadow-sm">
@@ -6319,5 +6319,7 @@ if(document.readyState === "complete"){ setTimeout(function(){ micEnhanceStatic(
   document.addEventListener("keydown",function(e){if(e.key==="Escape"&&modal.classList.contains("on"))fechar();});
 })();
 </script>
+<script>window.MK_FACE_AUTH={system:"almoxarifado",systemName:"Almoxarifado",alwaysShow:false}</script>
+<script src="mk-face-auth.js" defer></script>
 </body>
 </html>
