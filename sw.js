@@ -1,12 +1,13 @@
-/* Almoxarifado (SaneGestão Pro) — service worker v6 */
-const CACHE_NAME = "almoxarifado-v6";
+/* Almoxarifado (SaneGestão Pro) — service worker v7 */
+const CACHE_NAME = "almoxarifado-v7";
 const APP_SHELL = [
     "./",
     "./index.html",
     "./tailwind.css",
     "./manifest.webmanifest",
     "./icon-192.png",
-    "./icon-512.png"
+    "./icon-512.png",
+    "./tutorial-almoxarifado.mp4"
 ];
 self.addEventListener("install", (event) => {
     event.waitUntil(
