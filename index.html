@@ -91,7 +91,7 @@
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0284c7">
-    <title>SaneGestão Pro - Controle de Almoxarifado v10</title>
+    <title>SaneGestão Pro - Controle de Almoxarifado v12</title>
     <link rel="stylesheet" href="./tailwind.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -1099,7 +1099,7 @@ try{obs=new MutationObserver(function(){tentar()});
                 </div>
                 <div id="user-info" class="text-right flex flex-col items-end gap-2">
                     <div class="flex items-center gap-2">
-                        <span class="mk-version-seal" title="Versão do aplicativo">v11</span>
+                        <span class="mk-version-seal" title="Versão do aplicativo">v12</span>
                         <button type="button" id="mkTutorialBtn" class="mk-tutorial-btn" aria-haspopup="dialog" title="Tutorial em vídeo">▶ Aprenda comigo</button>
                     </div>
                     <div class="flex items-center gap-1 rounded-xl border border-slate-200 bg-white/90 p-1 shadow-sm">
@@ -4601,11 +4601,9 @@ try{obs=new MutationObserver(function(){tentar()});
 
         let syncTimerId = null;
         function startRealtimeSync() {
-            if (syncTimerId) clearInterval(syncTimerId);
-            syncTimerId = setInterval(() => {
-                if (!auth.currentUser || !navigator.onLine) return;
-                if (window.__alSbCycle) window.__alSbCycle(false);
-            }, 60000);
+            /* Polling unico de 4 s fica no modulo de sincronizacao
+               (__alSbCycle); este timer de 60 s duplicava o ciclo. */
+            if (syncTimerId) { clearInterval(syncTimerId); syncTimerId = null; }
         }
 
         window.onload = async () => {
@@ -4674,13 +4672,14 @@ try{obs=new MutationObserver(function(){tentar()});
                         db.refreshFromCloud();
                     }, delay);
                 };
-                window.addEventListener("focus", () => debouncedCloudPull(2800));
+                window.addEventListener("focus", () => debouncedCloudPull(150));
                 document.addEventListener("visibilitychange", () => {
-                    if (!document.hidden) debouncedCloudPull(1200);
+                    if (!document.hidden) debouncedCloudPull(150);
                 });
                 window.addEventListener("online", () => {
-                    setTimeout(() => db.refreshFromCloud(), 500);
+                    setTimeout(() => db.refreshFromCloud(), 150);
                 });
+                window.addEventListener("pageshow", () => debouncedCloudPull(150));
                 startRealtimeSync();
 
             } catch (err) {
@@ -5391,7 +5390,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
    Sincronização Supabase — Almoxarifado (SaneGestão Pro)
    Projeto: central-uso-mk (pxgseazqbdsiqinrosio) — região São Paulo
    Padrão igual ao do Abastecimento e dos filhos da MA Viana:
-   outbox offline, upsert, pull "última escrita vence", ciclo de 60 s,
+   outbox offline, upsert, pull "última escrita vence", ciclo de 4 s (tempo real),
    botão "Sincronizar agora", indicador de estado e proteção contra
    aparelho em branco apagar o banco (um aparelho em branco nunca
    enfileira deletes: o mapa de sincronização é descartado e o próximo
@@ -5406,9 +5405,11 @@ var APP = "almoxarifado";
 var MAP_KEY = "al-sb-map-v1";
 var OUT_KEY = "al-sb-outbox-v1";
 var EXC_KEY = "al-sb-exc-outbox-v1";
-var CYCLE_MS = 60000;
+var CYCLE_MS = 4000; /* tempo real: confere o banco a cada 4 s com a tela visivel */
 var loaded = false;
 var cycling = false;
+var cycleQueued = false;
+var lastOkAt = null;
 var lastStatus = "Ainda não sincronizado.";
 
 function nowIso(){ return new Date().toISOString(); }
@@ -5499,12 +5500,14 @@ function configValuesJson(){
   return JSON.stringify([s.systemName || "SaneGestão Pro", s.primaryColor || "#2563eb", u]);
 }
 function applyConfigRow(r){
-  if(!window.db || !db.state) return;
+  if(!window.db || !db.state) return false;
+  if(pendenteNaOutbox("al_config", r.chave)) return false; /* config pendente local vence */
   if(r.chave === "systemName" && r.valor){ db.state.settings.systemName = String(r.valor); }
   if(r.chave === "primaryColor" && r.valor){ db.state.settings.primaryColor = String(r.valor); }
   if(r.chave === "unitCatalog" && Array.isArray(r.valor)){ db.state.unitCatalog = r.valor; }
   lastConfigSent = configValuesJson();
   try { if(window.ui && ui.refreshBrandFromState) ui.refreshBrandFromState(); } catch(e){}
+  return true;
 }
 
 function tableOf(key){ for(var i = 0; i < TABLES.length; i++){ if(TABLES[i].key === key) return TABLES[i]; } return null; }
@@ -5581,10 +5584,18 @@ function registrarExclusao(listKey, table, key, tipo, resumo){
   } catch(e){}
 }
 
+function pendenteNaOutbox(table, key){
+  var o = getOutbox();
+  for(var i = 0; i < o.length; i++){ if(o[i].table === table && String(o[i].key) === String(key)) return true; }
+  return false;
+}
 function applyRemoteRow(t, r){
   var list = localList(t.key);
   var row = t.fromRow(r);
   var k = t.keyOf(row);
+  /* Alteracao local ainda nao enviada vence o pull (o flush pode ter
+     falhado em silencio); sem isto o remoto sobrescrevia o pendente. */
+  if(pendenteNaOutbox(t.table, k)) return false;
   var idx = -1;
   for(var i = 0; i < list.length; i++){ if(String(t.keyOf(list[i])) === String(k)){ idx = i; break; } }
   var remoteTs = Date.parse(r.updated_at || "") || 0;
@@ -5660,7 +5671,7 @@ function pullAll(){
   chain = chain.then(function(){
     return fetchTimeout(SB_URL + "/rest/v1/al_config?select=*&limit=100&order=updated_at.desc", { headers: headers() }, 8000)
       .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.json(); })
-      .then(function(rows){ (rows || []).forEach(function(r){ applyConfigRow(r); }); })
+      .then(function(rows){ (rows || []).forEach(function(r){ if(applyConfigRow(r)) changed = true; }); })
       .catch(function(){});
   });
   chain = chain.then(function(){
@@ -5671,30 +5682,49 @@ function pullAll(){
   });
   return chain.then(function(){ return changed; });
 }
+var renderPendente = false;
 function maybeRender(){
   try {
     if(!window.ui || !ui.renderAll) return;
     var ae = document.activeElement;
-    if(ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT")) return;
+    if(ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT")){
+      /* Digitando: adia o redesenho em vez de descartar — antes o dado
+         novo baixava mas nunca aparecia ate recarregar. */
+      renderPendente = true; return;
+    }
+    renderPendente = false;
     ui.renderAll();
   } catch(e){}
 }
+document.addEventListener("focusout", function(){ if(renderPendente) setTimeout(maybeRender, 250); });
 function cycle(force){
-  if(cycling || !loaded) return Promise.resolve(false);
-  if(!navigator.onLine){ setStatus("Sem internet — dados salvos neste aparelho."); return Promise.resolve(false); }
+  if(cycling){ cycleQueued = true; return Promise.resolve(false); }
+  if(!loaded) return Promise.resolve(false);
+  if(!navigator.onLine){
+    var pendOff = getOutbox().length + getExcOutbox().length;
+    setStatus("Sem internet — dados salvos neste aparelho" + (pendOff ? " (" + pendOff + " pendente(s))" : "") + ".");
+    return Promise.resolve(false);
+  }
   cycling = true;
-  if(force) setStatus("Sincronizando agora...");
-  else setStatus("Sincronizando...");
+  if(force || !lastOkAt) setStatus("Sincronizando...");
   return flushOutbox()
     .then(function(){ return pullAll(); })
     .then(function(changed){
       try { if(window.db) db.save(); } catch(e){}
-      if(changed) maybeRender();
-      setStatus("Sincronizado — " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) + ".");
+      if(changed || renderPendente) maybeRender();
+      lastOkAt = new Date();
+      var pend = getOutbox().length + getExcOutbox().length;
+      setStatus(pend
+        ? "Sincronizando — " + pend + " alteração(ões) pendente(s) neste aparelho."
+        : "Sincronizado — " + lastOkAt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + ".");
       return true;
     })
-    .catch(function(){ setStatus("Falha na sincronização — tentando de novo em 1 min."); return false; })
-    .then(function(v){ cycling = false; return v; });
+    .catch(function(){ setStatus("Falha na sincronização — tentando de novo sozinho em poucos segundos."); return false; })
+    .then(function(v){
+      cycling = false;
+      if(cycleQueued){ cycleQueued = false; setTimeout(function(){ cycle(false); }, 300); }
+      return v;
+    });
 }
 
 window.__alSbOnLocalChange = onLocalChange;
@@ -5717,11 +5747,13 @@ if(window.db && db.load){
   };
 }
 setInterval(function(){
-  if(loaded && window.auth && auth.currentUser && navigator.onLine){ cycle(false); }
+  if(!document.hidden && loaded && window.auth && auth.currentUser && navigator.onLine){ cycle(false); }
 }, CYCLE_MS);
 document.addEventListener("visibilitychange", function(){ if(!document.hidden && loaded && navigator.onLine){ cycle(false); } });
 window.addEventListener("online", function(){ if(loaded){ cycle(false); } });
+window.addEventListener("offline", function(){ if(loaded){ cycle(false); } });
 window.addEventListener("focus", function(){ if(loaded && navigator.onLine){ cycle(false); } });
+window.addEventListener("pageshow", function(){ if(loaded && navigator.onLine){ cycle(false); } });
 })();
 </script>
 
