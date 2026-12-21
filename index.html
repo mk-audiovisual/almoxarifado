@@ -1067,7 +1067,7 @@ try{obs=new MutationObserver(function(){tentar()});
                 <button data-tab="stock" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all hover:bg-slate-800 text-slate-400">Meu Estoque</button>
                 <button data-tab="global" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all hover:bg-slate-800 text-slate-400">Busca Geral</button>
                 <button data-tab="requests" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all hover:bg-slate-800 text-slate-400">
-                    Pedidos <span id="badge-orders" class="hidden bg-red-500 text-white text-[10px] px-2 rounded-full">0</span>
+                    Pedidos solicitados <span id="badge-orders" class="hidden bg-red-500 text-white text-[10px] px-2 rounded-full">0</span>
                 </button>
                 <button data-tab="api-control" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all hover:bg-slate-800 text-slate-400">Controle de EPI</button>
                 <button id="nav-reports" data-tab="reports" class="hidden nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all hover:bg-slate-800 text-slate-400">Relatórios</button>
@@ -1099,7 +1099,7 @@ try{obs=new MutationObserver(function(){tentar()});
                 </div>
                 <div id="user-info" class="text-right flex flex-col items-end gap-2">
                     <div class="flex items-center gap-2">
-                        <span class="mk-version-seal" title="Versão do aplicativo">v16</span>
+                        <span class="mk-version-seal" title="Versão do aplicativo">v17</span>
                         <button type="button" id="mkTutorialBtn" class="mk-tutorial-btn" aria-haspopup="dialog" title="Tutorial em vídeo">▶ Aprenda comigo</button>
                     </div>
                     <div class="flex items-center gap-1 rounded-xl border border-slate-200 bg-white/90 p-1 shadow-sm">
@@ -1181,7 +1181,7 @@ try{obs=new MutationObserver(function(){tentar()});
                                 <th id="th-stock-min" class="px-6 py-4">Mínimo</th>
                                 <th id="th-stock-status" class="px-6 py-4">Status</th>
                                 <th id="th-stock-entry" class="px-6 py-4 text-right">Entrada</th>
-                                <th id="th-stock-exit" class="px-6 py-4 text-right" title="Somente material (categoria MATERIAL)">Saída</th>
+                                <th id="th-stock-exit" class="px-6 py-4 text-right" title="Solicitar material, equipamento ou EPI">Solicitar</th>
                             </tr>
                         </thead>
                         <tbody id="table-stock" class="text-sm divide-y divide-slate-50"></tbody>
@@ -1577,7 +1577,8 @@ try{obs=new MutationObserver(function(){tentar()});
             const map = {
                 pending: "PENDENTE",
                 ready: "SEPARADO",
-                delivered: "ENTREGUE"
+                delivered: "ENTREGUE",
+                cancelled: "CANCELADO"
             };
             return map[status] || String(status || "").toUpperCase();
         }
@@ -1825,7 +1826,8 @@ try{obs=new MutationObserver(function(){tentar()});
                 suppliers: mergeLWWByUpdatedAt(local.suppliers, remote.suppliers, "id"),
                 chatMessages: mergeLWWByUpdatedAt(local.chatMessages || [], remote.chatMessages || [], "id"),
                 apiEmployees: mergeLWWByUpdatedAt(local.apiEmployees || [], remote.apiEmployees || [], "id"),
-                apiIssues: mergeLWWByUpdatedAt(local.apiIssues || [], remote.apiIssues || [], "id")
+                apiIssues: mergeLWWByUpdatedAt(local.apiIssues || [], remote.apiIssues || [], "id"),
+                requesters: mergeLWWByUpdatedAt(local.requesters || [], remote.requesters || [], "id")
             });
         }
 
@@ -1907,6 +1909,7 @@ try{obs=new MutationObserver(function(){tentar()});
             state.chatMessages = Array.isArray(state.chatMessages) ? state.chatMessages : [];
             state.apiEmployees = Array.isArray(state.apiEmployees) ? state.apiEmployees : [];
             state.apiIssues = Array.isArray(state.apiIssues) ? state.apiIssues : [];
+            state.requesters = Array.isArray(state.requesters) ? state.requesters : [];
             state.settings = state.settings || { systemName: "SANEGESTÃO", primaryColor: "#0284c7", reportLogoDataUrl: "" };
             if (typeof state.settings.reportLogoDataUrl !== "string") state.settings.reportLogoDataUrl = "";
             state.unitCatalog = Array.isArray(state.unitCatalog) ? state.unitCatalog : defaultUnitCatalog();
@@ -2050,6 +2053,7 @@ try{obs=new MutationObserver(function(){tentar()});
                 updatedAt: r.updatedAt || r.createdAt || nowIso()
             }));
             state.apiIssues.sort((a, b) => new Date(b.issueDate).getTime() - new Date(a.issueDate).getTime());
+            state.requesters = state.requesters.map((r) => ({ id: r.id || uid("sol"), name: String(r.name || "").trim() || "Solicitante", role: String(r.role || "").trim(), warehouseId: String(r.warehouseId || "all"), token: String(r.token || ""), active: r.active !== false, createdAt: r.createdAt || nowIso(), updatedAt: r.updatedAt || r.createdAt || nowIso() })).filter((r) => r.token);
             state.unitCatalog = [...new Set(state.unitCatalog.map((u) => String(u || "").toUpperCase()).filter(Boolean))];
             return state;
         }
@@ -2066,6 +2070,7 @@ try{obs=new MutationObserver(function(){tentar()});
                 chatMessages: [],
                 apiEmployees: [],
                 apiIssues: [],
+                requesters: [],
                 settings: { systemName: "SANEGESTÃO", primaryColor: "#0284c7", reportLogoDataUrl: "" },
                 unitCatalog: defaultUnitCatalog()
             }),
@@ -2653,7 +2658,7 @@ try{obs=new MutationObserver(function(){tentar()});
                     if (!auth.hasPermission("canRequestItems")) return alert("Sem permissão para solicitar materiais.");
                     const item = db.state.items.find((i) => i.id === payload);
                     if (!item) return alert("Item não encontrado.");
-                    if (item.category !== "MATERIAL") return alert("Saída por pedido somente para materiais.");
+                    /* v17: material, equipamento, peça e EPI podem ser solicitados. */
                     const saldo = Number(item.qty || 0);
                     const estoqueZerado = saldo === 0;
                     const maxQ = estoqueZerado ? 999999 : saldo;
@@ -2985,7 +2990,7 @@ try{obs=new MutationObserver(function(){tentar()});
                 const filter = document.getElementById("stock-search").value.trim().toLowerCase();
                 const items = this.userItemsScope();
                 const canRequest = auth.hasPermission("canRequestItems");
-                const canOutputItem = (item) => canRequest && item.category === "MATERIAL";
+                const canOutputItem = (item) => canRequest;
                 const expiryLabel = (item) => {
                     if (item.category !== "EPI" || !item.expiryDate) return "";
                     const ts = new Date(item.expiryDate).getTime();
@@ -3032,9 +3037,9 @@ try{obs=new MutationObserver(function(){tentar()});
                         ${col("viewStock_status")
                     ? `<td class="px-6 py-4">
                             <span class="px-2 py-1 rounded-full text-[10px] font-bold ${
-    Number(i.qty || 0) === 0 && i.category === "MATERIAL" ? "bg-red-200 text-red-700 ring-1 ring-red-300" : (i.qty <= i.minQty ? "bg-red-100 text-red-600" : "bg-green-100 text-green-600")
+    Number(i.qty || 0) === 0 ? "bg-red-200 text-red-700 ring-1 ring-red-300" : (i.qty <= i.minQty ? "bg-red-100 text-red-600" : "bg-green-100 text-green-600")
 }">
-                                ${Number(i.qty || 0) === 0 && i.category === "MATERIAL" ? "ZERADO" : (i.qty <= i.minQty ? "BAIXO" : "OK")}
+                                ${Number(i.qty || 0) === 0 ? "ZERADO" : (i.qty <= i.minQty ? "BAIXO" : "OK")}
                             </span>
                             ${expiryLabel(i)}
                         </td>`
@@ -3060,8 +3065,8 @@ try{obs=new MutationObserver(function(){tentar()});
                             <div class="flex justify-end items-center gap-2">
                                 ${canRequest
                                     ? (canOutputItem(i)
-                                        ? `<button type="button" onclick="logic.openStockOutModal('${i.id}')" class="bg-blue-100 text-blue-700 hover:bg-blue-600 hover:text-white px-3 py-1 rounded-lg text-xs font-bold transition-all">- Saída</button>`
-                                        : '<span class="text-xs text-amber-600">Somente MATERIAL</span>')
+                                        ? `<button type="button" onclick="logic.openStockOutModal('${i.id}')" class="bg-blue-100 text-blue-700 hover:bg-blue-600 hover:text-white px-3 py-1 rounded-lg text-xs font-bold transition-all">Solicitar</button>`
+                                        : '<span class="text-xs text-slate-400">Sem saída</span>')
                                     : '<span class="text-xs text-slate-400">Sem saída</span>'}
                             </div>
                         </td>`
@@ -3164,15 +3169,16 @@ try{obs=new MutationObserver(function(){tentar()});
                                                     ${o.lines.map((l) => `
                                                         <label class="flex items-center gap-2 bg-slate-50 p-2 rounded-lg">
                                                             ${o.status === "pending" ? `<input type="checkbox" ${l.separated ? "checked" : ""} onchange="logic.toggleSeparated('${o.id}', '${l.lineId}', this.checked)">` : ""}
-                                                            <span>${l.itemName} - <b>${l.qtyRequested} ${l.unit}</b></span>
+                                                            <span>${l.itemName} <span class="text-slate-400">(${l.category || "MATERIAL"})</span> - <b>${l.qtyRequested} ${l.unit}</b></span>
                                                         </label>
                                                     `).join("")}
                                                 </div>
                                             </div>
                                             <div class="flex flex-wrap gap-2 items-center">
-                                                ${o.status === "pending" ? `<button onclick="logic.updateOrder('${o.id}', 'ready')" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-xs font-bold">Confirmar Separação</button>` : ""}
-                                                ${o.status === "ready" ? `<button onclick="logic.updateOrder('${o.id}', 'delivered')" class="bg-green-600 text-white px-4 py-2 rounded-xl text-xs font-bold">Entregar</button>` : ""}
+                                                ${o.status === "pending" ? `<button onclick="logic.updateOrder('${o.id}', 'ready')" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-xs font-bold">Separar pedido</button>` : ""}
+                                                ${o.status === "ready" ? `<button onclick="__alEntregarComAssinatura('${o.id}')" class="bg-green-600 text-white px-4 py-2 rounded-xl text-xs font-bold">Entregar com assinatura</button>` : ""}
                                                 ${o.status === "delivered" ? `<button onclick="logic.pdf('${o.id}')" class="bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-bold">PDF</button>` : ""}
+                                                ${(o.status === "pending" || o.status === "ready") ? `<button onclick="logic.updateOrder('${o.id}', 'cancelled')" class="bg-amber-100 text-amber-800 px-4 py-2 rounded-xl text-xs font-bold">Cancelar pedido</button>` : ""}
                                                 ${canDeleteOrders ? `<button onclick="logic.deleteOrder('${o.id}')" class="bg-red-100 text-red-700 px-4 py-2 rounded-xl text-xs font-bold">Excluir</button>` : ""}
                                             </div>
                                         </div>
@@ -3600,6 +3606,7 @@ try{obs=new MutationObserver(function(){tentar()});
                         lineId: uid("line"),
                         itemId: item.id,
                         itemName: item.name,
+                        category: item.category || "MATERIAL",
                         qtyRequested: qty,
                         unit: item.unit || "UN",
                         warehouseId: item.warehouseId,
@@ -4464,7 +4471,7 @@ try{obs=new MutationObserver(function(){tentar()});
                 await db.save();
                 ui.renderRequests();
             },
-            async updateOrder(id, status) {
+            async updateOrder(id, status, delivery) {
                 if (!this.must("canManageOrders", "Sem permissão para gerenciar pedidos.")) return;
                 const order = db.state.orders.find((o) => o.id === id);
                 if (!order) return;
@@ -4473,7 +4480,10 @@ try{obs=new MutationObserver(function(){tentar()});
                     alert("Marque todos os materiais como separados antes de confirmar.");
                     return;
                 }
+                if (status === "cancelled" && !confirm("Cancelar este pedido? O estoque não será baixado.")) return;
                 if (status === "delivered") {
+                    if (!delivery || !delivery.signatureDataUrl) { alert("A entrega precisa da assinatura do solicitante na tela."); return; }
+                    if (order.status === "delivered") { alert("Este pedido já foi entregue."); return; }
                     const needByItem = {};
                     for (const line of lines) {
                         needByItem[line.itemId] = (needByItem[line.itemId] || 0) + (line.qtyRequested || 1);
@@ -4494,7 +4504,24 @@ try{obs=new MutationObserver(function(){tentar()});
                         const item = db.state.items.find((i) => i.id === line.itemId);
                         item.qty -= line.qtyRequested;
                         bumpItemRev(item);
+                        line.deliverySignature = delivery.signatureDataUrl;
+                        line.deliveredBy = auth.currentUser?.name || "Almoxarifado";
+                        line.deliveredAt = nowIso();
+                        if ((line.category || item.category) === "EPI") {
+                            if (!Array.isArray(db.state.apiEmployees)) db.state.apiEmployees = [];
+                            if (!Array.isArray(db.state.apiIssues)) db.state.apiIssues = [];
+                            let employee = db.state.apiEmployees.find((e) => String(e.name || "").trim().toLowerCase() === String(order.requesterName || "").trim().toLowerCase());
+                            if (!employee) {
+                                employee = { id: uid("apemp"), name: order.requesterName || "Solicitante", document: "", roleName: "", warehouseId: order.warehouseId || "all", active: true, createdAt: nowIso(), updatedAt: nowIso() };
+                                db.state.apiEmployees.push(employee);
+                            }
+                            const issueId = "pedido-" + order.id + "-" + (line.lineId || line.itemId);
+                            if (!db.state.apiIssues.some((r) => r.id === issueId)) {
+                                db.state.apiIssues.push({ id: issueId, employeeId: employee.id, employeeName: employee.name, warehouseId: order.warehouseId || item.warehouseId || "all", apiName: item.name, itemId: item.id, qty: Number(line.qtyRequested || 1), issueDate: nowIso(), notes: "Entrega do pedido #" + order.id.slice(-6) + " com assinatura na tela", user: auth.currentUser?.user || "sistema", userName: auth.currentUser?.name || "Sistema", createdAt: nowIso(), updatedAt: nowIso() });
+                            }
+                        }
                     }
+                    setTimeout(() => { try { if (window.__ponteEpiSync) window.__ponteEpiSync(); } catch (e) {} }, 500);
                     db.addAuditLog("order_delivered", { orderId: id, lineCount: lines.length, warehouseId: order.warehouseId });
                 } else {
                     db.addAuditLog("order_status_changed", { orderId: id, from: order.status, to: status, warehouseId: order.warehouseId });
@@ -4552,7 +4579,9 @@ try{obs=new MutationObserver(function(){tentar()});
                     doc.text(`${idx + 1}. ${line.itemName} - ${line.qtyRequested} ${line.unit || "UN"}`, 20, y);
                     y += 8;
                 });
-                doc.text("Assinatura da retirada: ___________________________", 20, y + 20);
+                const sigLine = (order.lines || []).find((l) => l.deliverySignature);
+                if (sigLine) { try { doc.addImage(sigLine.deliverySignature, "PNG", 20, y + 8, 70, 26); } catch (e) {} doc.text("Assinatura da retirada: " + (order.requesterName || "-"), 20, y + 42); }
+                else doc.text("Assinatura da retirada: ___________________________", 20, y + 20);
                 doc.save(`pedido_${id}.pdf`);
             }
         };
@@ -5490,14 +5519,15 @@ function configToRows(){
   return [
     { chave: "systemName", valor: s.systemName || "SaneGestão Pro", updated_at: nowIso() },
     { chave: "primaryColor", valor: s.primaryColor || "#2563eb", updated_at: nowIso() },
-    { chave: "unitCatalog", valor: u, updated_at: nowIso() }
+    { chave: "unitCatalog", valor: u, updated_at: nowIso() },
+    { chave: "requestersV17", valor: (window.db && db.state && db.state.requesters) || [], updated_at: nowIso() }
   ];
 }
 var lastConfigSent = null;
 function configValuesJson(){
   var s = (window.db && db.state && db.state.settings) || {};
   var u = (window.db && db.state && db.state.unitCatalog) || [];
-  return JSON.stringify([s.systemName || "SaneGestão Pro", s.primaryColor || "#2563eb", u]);
+  return JSON.stringify([s.systemName || "SaneGestão Pro", s.primaryColor || "#2563eb", u, (window.db && db.state && db.state.requesters) || []]);
 }
 function applyConfigRow(r){
   if(!window.db || !db.state) return false;
@@ -5505,6 +5535,7 @@ function applyConfigRow(r){
   if(r.chave === "systemName" && r.valor){ db.state.settings.systemName = String(r.valor); }
   if(r.chave === "primaryColor" && r.valor){ db.state.settings.primaryColor = String(r.valor); }
   if(r.chave === "unitCatalog" && Array.isArray(r.valor)){ db.state.unitCatalog = r.valor; }
+  if(r.chave === "requestersV17" && Array.isArray(r.valor)){ db.state.requesters = r.valor; }
   lastConfigSent = configValuesJson();
   try { if(window.ui && ui.refreshBrandFromState) ui.refreshBrandFromState(); } catch(e){}
   return true;
@@ -6401,6 +6432,7 @@ if(document.readyState === "complete"){ setTimeout(function(){ micEnhanceStatic(
       <li>Em Meu Estoque, cadastre materiais, importe planilha e registre entradas e saídas.</li>
       <li>Na Busca Geral, encontre uma peça; em Pedidos, acompanhe cada solicitação.</li>
       <li>No Controle de EPI, cadastre funcionários e registre entregas e trocas com data.</li>
+      <li>Em Pedidos solicitados, cadastre líderes/solicitantes e envie o link fixo; separe o pedido e entregue com assinatura azul na tela para baixar o estoque.</li>
       <li>Em Relatórios, filtre por período e exporte em planilha ou PDF.</li>
       <li>Na Administração, gerencie armazéns, fornecedores, configurações e backup.</li>
       <li>Sem internet, os dados ficam no aparelho e sincronizam quando a conexão voltar.</li>
@@ -6454,7 +6486,7 @@ if(document.readyState === "complete"){ setTimeout(function(){ micEnhanceStatic(
         var par = alPorNome[norm(i.nome)];
         var qtd = Math.max(0, estoque[i.id]||0);
         if(!par){ upAlItens.push({ id:"epi-"+i.id, code:"", name:i.nome, category:"EPI", warehouse_id:"wh_1", area:"PROPRIO", unit:i.unidade||"UN", qty:qtd, min_qty:Number(i.minimo||0), rev:0, updated_at:now() }); }
-        else if(Number(par.qty||0) !== qtd && expMovs.some(function(m){return m.item_id===i.id;})){
+        else if(Number(par.qty||0) !== qtd && expMovs.some(function(m){return m.item_id===i.id;}) && !alIssues.some(function(x){return String(x.id).indexOf("exp-")!==0 && norm(x.api_name)===norm(i.nome) && !expMovs.some(function(m){return m.id==="al-"+x.id});})){
           var copia = Object.assign({}, par); copia.qty = qtd; copia.updated_at = now(); upAlItens.push(copia);
         }
       });
@@ -6501,5 +6533,185 @@ if(document.readyState === "complete"){ setTimeout(function(){ micEnhanceStatic(
 })();
 
 </script>
+<script>
+/* Almoxarifado v17 — solicitantes/líderes, link fixo, pedidos em tempo real,
+   separação e entrega com assinatura azul. Reaproveita al_orders/al_items e
+   guarda o cadastro de solicitantes em al_config (sem tabela nova). */
+(function(){
+"use strict";
+var SB="https://pxgseazqbdsiqinrosio.supabase.co";
+var KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function norm(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim()}
+function uid(p){return p+"_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,9)}
+function tokenNovo(){var a=new Uint8Array(18);if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(a);else for(var i=0;i<a.length;i++)a[i]=Math.floor(Math.random()*256);return Array.prototype.map.call(a,function(x){return ("0"+x.toString(16)).slice(-2)}).join("")}
+function linkSolicitante(r){return location.origin+location.pathname+"?solicitante="+encodeURIComponent(r.token)}
+function statusPt(s){return {pending:"PENDENTE",ready:"SEPARADO",delivered:"ENTREGUE",cancelled:"CANCELADO"}[s]||String(s||"").toUpperCase()}
+function hdr(extra){var h={apikey:KEY,Authorization:"Bearer "+KEY};if(extra)for(var k in extra)h[k]=extra[k];return h}
+function get(t,q){return fetch(SB+"/rest/v1/"+t+"?"+(q||"select=*&limit=1000"),{headers:hdr(),cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
+window.__alV17Test={linkSolicitante:linkSolicitante,statusPt:statusPt,tokenNovo:tokenNovo};
+
+/* ---------- entrega com assinatura azul ---------- */
+var assinaturaPedidoId=null,assinou=false;
+window.__alEntregarComAssinatura=function(orderId){
+  assinaturaPedidoId=orderId;assinou=false;
+  var old=document.getElementById("al-v17-sign");if(old)old.remove();
+  var order=(window.db&&db.state.orders||[]).find(function(o){return o.id===orderId});
+  var wrap=document.createElement("div");wrap.id="al-v17-sign";
+  wrap.style.cssText="position:fixed;inset:0;z-index:2147483000;background:rgba(2,6,23,.78);display:flex;align-items:center;justify-content:center;padding:16px";
+  wrap.innerHTML='<div style="background:#fff;border-radius:24px;max-width:680px;width:100%;padding:24px;max-height:94vh;overflow:auto">'
+    +'<h3 style="font-size:22px;font-weight:900;margin:0 0 6px">Assinatura da retirada</h3>'
+    +'<p style="color:#475569;margin:0 0 12px">Solicitante: <b>'+esc(order?order.requesterName:"")+'</b>. A baixa do estoque só acontece depois desta assinatura.</p>'
+    +'<div style="background:#f8fafc;border-radius:14px;padding:12px;margin-bottom:12px">'+((order&&order.lines)||[]).map(function(l){return '<div>'+esc(l.itemName)+' — <b>'+esc(l.qtyRequested)+' '+esc(l.unit||"UN")+'</b> <span style="color:#64748b">('+esc(l.category||"MATERIAL")+')</span></div>'}).join("")+'</div>'
+    +'<canvas id="al-v17-canvas" width="900" height="340" style="width:100%;height:220px;border:2px dashed #94a3b8;border-radius:16px;touch-action:none;background:#fff"></canvas>'
+    +'<p style="color:#64748b;font-size:13px">Assine com o dedo ou mouse, em azul, no quadro acima.</p>'
+    +'<div style="display:flex;gap:10px;flex-wrap:wrap"><button id="al-v17-clear" style="flex:1;padding:14px;border-radius:14px;border:0;background:#e2e8f0;font-weight:800">Limpar</button>'
+    +'<button id="al-v17-cancel" style="flex:1;padding:14px;border-radius:14px;border:0;background:#fee2e2;color:#991b1b;font-weight:800">Cancelar</button>'
+    +'<button id="al-v17-confirm" style="flex:2;padding:14px;border-radius:14px;border:0;background:#16a34a;color:#fff;font-weight:900">Confirmar entrega e baixar estoque</button></div></div>';
+  document.body.appendChild(wrap);
+  var canvas=document.getElementById("al-v17-canvas"),ctx=canvas.getContext("2d"),drawing=false,last=null;
+  ctx.strokeStyle="#173a9e";ctx.lineWidth=4;ctx.lineCap="round";ctx.lineJoin="round";
+  function pos(e){var r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height}}
+  canvas.addEventListener("pointerdown",function(e){drawing=true;last=pos(e);canvas.setPointerCapture&&canvas.setPointerCapture(e.pointerId);e.preventDefault()});
+  canvas.addEventListener("pointermove",function(e){if(!drawing)return;var p=pos(e);ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p;assinou=true;e.preventDefault()});
+  ["pointerup","pointercancel","pointerleave"].forEach(function(ev){canvas.addEventListener(ev,function(){drawing=false})});
+  document.getElementById("al-v17-clear").onclick=function(){ctx.clearRect(0,0,canvas.width,canvas.height);assinou=false};
+  document.getElementById("al-v17-cancel").onclick=function(){wrap.remove()};
+  document.getElementById("al-v17-confirm").onclick=async function(){
+    if(!assinou){alert("Peça para o solicitante assinar no quadro antes de entregar.");return}
+    var btn=this;btn.disabled=true;btn.textContent="Entregando...";
+    try{await window.logic.updateOrder(assinaturaPedidoId,"delivered",{signatureDataUrl:canvas.toDataURL("image/png"),signedBy:order?order.requesterName:"",signedAt:new Date().toISOString()});wrap.remove();}
+    catch(e){btn.disabled=false;btn.textContent="Confirmar entrega e baixar estoque";alert("Não foi possível concluir a entrega. Tente novamente.")}
+  };
+};
+
+/* ---------- modo link fixo do solicitante ---------- */
+var params=new URLSearchParams(location.search),token=params.get("solicitante");
+if(token){
+  document.addEventListener("DOMContentLoaded",iniciarSolicitante);
+  if(document.readyState!=="loading")setTimeout(iniciarSolicitante,0);
+  var iniciado=false;
+  function iniciarSolicitante(){
+    if(iniciado)return;iniciado=true;
+    var st=document.createElement("style");st.textContent="#mk-gate,#main-app,#team-chat-root,#loader,#mobile-menu-toggle{display:none!important}";document.head.appendChild(st);
+    var root=document.createElement("div");root.id="al-v17-requester";
+    root.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#f1f5f9;overflow:auto;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#0f172a";
+    root.innerHTML='<div style="max-width:980px;margin:0 auto;padding:18px"><div style="background:#0f2a4a;color:#fff;border-radius:24px;padding:22px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:28px">Solicitar ao Almoxarifado</h1><p id="al17-who" style="margin:6px 0 0;color:#bfdbfe">Conferindo seu link...</p></div><span style="background:#fff8dc;color:#785500;border:1px solid #d4af37;border-radius:999px;padding:6px 12px;font-weight:900;height:fit-content">v17</span></div></div><div id="al17-body" style="margin-top:16px">Carregando materiais...</div></div>';
+    document.body.appendChild(root);
+    var me=null,items=[],warehouses={},cart={},cat="TODOS",busca="",soDisponivel=false,meus=[];
+    function render(){
+      var body=document.getElementById("al17-body");if(!body)return;
+      if(!me){body.innerHTML='<div style="background:#fff;border-radius:20px;padding:22px"><b>Link não encontrado ou desativado.</b><p>Peça um novo link ao almoxarifado.</p></div>';return}
+      document.getElementById("al17-who").textContent=me.name+(me.role?" • "+me.role:"")+" — escolha materiais, equipamentos ou EPI.";
+      var cats=["TODOS","MATERIAL","EQUIPAMENTO","EPI","PEÇA"];
+      var list=items.filter(function(i){return (cat==="TODOS"||i.category===cat)&&(!soDisponivel||Number(i.qty)>0)&&(!busca||norm(i.name+" "+i.code+" "+i.category).indexOf(norm(busca))>=0)});
+      var cartLines=Object.keys(cart).map(function(id){return{it:items.find(function(x){return x.id===id}),qty:cart[id]}}).filter(function(x){return x.it&&x.qty>0});
+      body.innerHTML=
+      '<div style="background:#fff;border-radius:20px;padding:16px;margin-bottom:14px"><input id="al17-search" placeholder="Buscar material, equipamento ou EPI..." value="'+esc(busca)+'" style="width:100%;box-sizing:border-box;padding:14px;border:1px solid #cbd5e1;border-radius:14px;font-size:16px">'
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+cats.map(function(c){return '<button data-cat="'+c+'" style="padding:10px 14px;border-radius:999px;border:0;font-weight:800;background:'+(cat===c?"#2563eb":"#e2e8f0")+';color:'+(cat===c?"#fff":"#334155")+'">'+c+'</button>'}).join("")
+      +'<label style="display:flex;align-items:center;gap:7px;font-weight:700"><input id="al17-avail" type="checkbox" '+(soDisponivel?"checked":"")+'> Só com saldo</label></div></div>'
+      +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px">'
+      +(list.map(function(i){var q=cart[i.id]||0;return '<div style="background:#fff;border-radius:20px;padding:16px"><div style="font-size:11px;font-weight:900;color:#2563eb">'+esc(i.category)+' • '+esc(warehouses[i.warehouse_id]||"Almoxarifado")+'</div><h3 style="margin:6px 0">'+esc(i.name)+'</h3><div style="color:#64748b;font-size:13px">Código: '+esc(i.code||"-")+'<br>Saldo: <b>'+esc(i.qty)+' '+esc(i.unit||"UN")+'</b></div><div style="display:flex;align-items:center;gap:8px;margin-top:14px"><button data-dec="'+esc(i.id)+'" style="width:42px;height:42px;border-radius:12px;border:0;background:#e2e8f0;font-size:20px;font-weight:900">−</button><input data-qty="'+esc(i.id)+'" type="number" min="0" value="'+q+'" style="width:76px;padding:10px;border:1px solid #cbd5e1;border-radius:12px;text-align:center;font-weight:800"><button data-inc="'+esc(i.id)+'" style="width:42px;height:42px;border-radius:12px;border:0;background:#2563eb;color:#fff;font-size:20px;font-weight:900">+</button><span>'+esc(i.unit||"UN")+'</span></div></div>'}).join("")||'<div style="background:#fff;border-radius:20px;padding:20px">Nenhum item encontrado.</div>')
+      +'</div>'
+      +'<div style="background:#fff;border-radius:20px;padding:18px;margin-top:16px"><h2 style="margin-top:0">Meu pedido ('+cartLines.length+' item(ns))</h2>'
+      +(cartLines.map(function(x){return '<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f1f5f9"><span>'+esc(x.it.name)+'</span><b>'+x.qty+' '+esc(x.it.unit||"UN")+'</b></div>'}).join("")||'<p style="color:#64748b">Use + ou digite a quantidade nos itens acima.</p>')
+      +'<textarea id="al17-note" rows="2" placeholder="Observação (opcional): obra, frente de serviço, urgência..." style="width:100%;box-sizing:border-box;padding:13px;border:1px solid #cbd5e1;border-radius:14px;margin-top:12px"></textarea>'
+      +'<button id="al17-send" '+(cartLines.length?"":"disabled")+' style="width:100%;padding:16px;border:0;border-radius:16px;background:'+(cartLines.length?"#16a34a":"#94a3b8")+';color:#fff;font-size:17px;font-weight:900;margin-top:12px">Enviar solicitação</button>'
+      +'<p style="color:#64748b;font-size:13px">O estoque só baixa quando você retirar e assinar a entrega no almoxarifado.</p></div>'
+      +'<div style="background:#fff;border-radius:20px;padding:18px;margin-top:16px"><h2 style="margin-top:0">Meus pedidos</h2>'
+      +(meus.map(function(o){return '<div style="padding:11px 0;border-bottom:1px solid #f1f5f9"><b>'+statusPt(o.status)+'</b> • '+new Date(o.request_date||o.date).toLocaleString("pt-BR")+'<div style="color:#475569;font-size:14px">'+(o.lines||[]).map(function(l){return esc(l.itemName)+" "+esc(l.qtyRequested)+" "+esc(l.unit||"UN")}).join("<br>")+'</div></div>'}).join("")||'<p style="color:#64748b">Nenhum pedido ainda.</p>')
+      +'</div>';
+      document.getElementById("al17-search").oninput=function(){busca=this.value;var p=this.selectionStart;render();var n=document.getElementById("al17-search");n.focus();try{n.setSelectionRange(p,p)}catch(e){}};
+      document.getElementById("al17-avail").onchange=function(){soDisponivel=this.checked;render()};
+      body.querySelectorAll("[data-cat]").forEach(function(b){b.onclick=function(){cat=b.getAttribute("data-cat");render()}});
+      body.querySelectorAll("[data-inc]").forEach(function(b){b.onclick=function(){var id=b.getAttribute("data-inc");cart[id]=(cart[id]||0)+1;render()}});
+      body.querySelectorAll("[data-dec]").forEach(function(b){b.onclick=function(){var id=b.getAttribute("data-dec");cart[id]=Math.max(0,(cart[id]||0)-1);render()}});
+      body.querySelectorAll("[data-qty]").forEach(function(inp){inp.onchange=function(){cart[inp.getAttribute("data-qty")]=Math.max(0,parseInt(inp.value||"0",10)||0);render()}});
+      var send=document.getElementById("al17-send");if(send)send.onclick=enviar;
+    }
+    function carregar(){
+      return Promise.all([
+        get("al_config","select=*&chave=eq.requestersV17"),
+        get("al_items","select=*&limit=1000&order=name.asc"),
+        get("al_warehouses","select=*&limit=100")
+      ]).then(function(res){
+        var regs=(res[0][0]&&Array.isArray(res[0][0].valor))?res[0][0].valor:[];
+        me=regs.find(function(r){return r.token===token&&r.active!==false})||null;
+        items=res[1]||[];warehouses={};(res[2]||[]).forEach(function(w){warehouses[w.id]=w.name});
+        if(me&&(!me.warehouseId||me.warehouseId==="all")){}else if(me)items=items.filter(function(i){return i.warehouse_id===me.warehouseId});
+        return carregarMeus();
+      }).then(render).catch(function(e){var b=document.getElementById("al17-body");if(b)b.innerHTML='<div style="background:#fff;border-radius:20px;padding:22px"><b>Sem conexão com o almoxarifado.</b><p>Confira a internet e recarregue a página.</p></div>'});
+    }
+    function carregarMeus(){
+      if(!me)return Promise.resolve();
+      return get("al_orders","select=*&requester_user_id=eq."+encodeURIComponent("solicitante:"+me.id)+"&order=updated_at.desc&limit=100")
+        .then(function(rows){meus=rows||[]}).catch(function(){});
+    }
+    function enviar(){
+      var note=(document.getElementById("al17-note")||{}).value||"";
+      var lines=Object.keys(cart).map(function(id){var it=items.find(function(x){return x.id===id});return it&&cart[id]>0?{lineId:uid("line"),itemId:it.id,itemName:it.name,category:it.category,qtyRequested:cart[id],unit:it.unit||"UN",warehouseId:it.warehouse_id,separated:false,note:note}:null}).filter(Boolean);
+      if(!lines.length)return;
+      var btn=document.getElementById("al17-send");btn.disabled=true;btn.textContent="Enviando...";
+      var groups={};lines.forEach(function(l){(groups[l.warehouseId]=groups[l.warehouseId]||[]).push(l)});
+      var batch=uid("lote"),now=new Date().toISOString();
+      var rows=Object.keys(groups).map(function(wh){return{id:uid("req"),request_batch_id:batch,requester_user_id:"solicitante:"+me.id,requester_name:me.name,requester_signature:me.name,warehouse_id:wh,status:"pending",date:now,request_date:now,delivered_at:null,lines:groups[wh],updated_at:now}});
+      fetch(SB+"/rest/v1/al_orders",{method:"POST",headers:hdr({"Content-Type":"application/json",Prefer:"return=minimal"}),body:JSON.stringify(rows)})
+      .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);cart={};return carregarMeus()})
+      .then(function(){render();alert("Solicitação enviada! O almoxarifado já recebeu seu pedido.")})
+      .catch(function(){btn.disabled=false;btn.textContent="Enviar solicitação";alert("Não foi possível enviar. Confira a internet e tente novamente.")});
+    }
+    carregar();setInterval(function(){carregarMeus().then(function(){if(!document.activeElement||!/INPUT|TEXTAREA/.test(document.activeElement.tagName))render()})},8000);
+  }
+  return;
+}
+
+/* ---------- painel do almoxarifado: solicitantes + alerta ---------- */
+function requesters(){if(!window.db||!db.state)return[];if(!Array.isArray(db.state.requesters))db.state.requesters=[];return db.state.requesters}
+function salvar(){return window.db&&db.save?db.save():Promise.resolve()}
+function painel(){
+  var tab=document.getElementById("tab-requests");if(!tab||document.getElementById("al17-admin"))return;
+  var box=document.createElement("div");box.id="al17-admin";box.className="bg-white rounded-3xl shadow-sm p-6 space-y-4";
+  tab.insertBefore(box,tab.firstChild);renderPainel();
+}
+function renderPainel(){
+  var box=document.getElementById("al17-admin");if(!box)return;
+  var whs=(window.db&&db.state.warehouses)||[];
+  var regs=requesters();
+  box.innerHTML='<div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3"><div><h3 class="text-xl font-bold">Pedidos solicitados</h3><p class="text-sm text-slate-500">Cadastre funcionários/líderes, envie o link fixo individual e acompanhe: pendente → separado → entregue com assinatura.</p></div>'
+  +'<button type="button" id="al17-notif" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-xs font-bold">Ativar avisos neste aparelho</button></div>'
+  +'<form id="al17-form" class="grid md:grid-cols-5 gap-3"><input id="al17-name" required placeholder="Nome do funcionário/líder" class="p-3 border rounded-xl md:col-span-2"><input id="al17-role" placeholder="Função/equipe (ex.: líder)" class="p-3 border rounded-xl"><select id="al17-wh" class="p-3 border rounded-xl"><option value="all">Todos os armazéns</option>'+whs.map(function(w){return '<option value="'+esc(w.id)+'">'+esc(w.name)+'</option>'}).join("")+'</select><button class="bg-emerald-600 text-white rounded-xl font-bold py-3">Cadastrar solicitante</button></form>'
+  +'<div class="space-y-2">'+(regs.map(function(r){var link=linkSolicitante(r);return '<div class="border rounded-2xl p-3 flex flex-col lg:flex-row lg:items-center gap-3 '+(r.active===false?"opacity-50":"")+'"><div class="flex-1 min-w-0"><b>'+esc(r.name)+'</b> <span class="text-xs text-slate-500">'+esc(r.role||"Solicitante")+' • '+(r.active===false?"desativado":"ativo")+'</span><div class="text-xs text-blue-700 break-all">'+esc(link)+'</div></div><div class="flex gap-2 flex-wrap"><button data-copy="'+esc(r.id)+'" class="bg-slate-800 text-white px-3 py-2 rounded-xl text-xs font-bold">Copiar link</button><a target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent("Olá "+r.name+", este é seu link fixo para solicitar materiais, equipamentos e EPI ao almoxarifado: "+link)+'" class="bg-green-600 text-white px-3 py-2 rounded-xl text-xs font-bold">Enviar no WhatsApp</a><button data-toggle="'+esc(r.id)+'" class="bg-amber-100 text-amber-800 px-3 py-2 rounded-xl text-xs font-bold">'+(r.active===false?"Reativar":"Desativar")+'</button><button data-regen="'+esc(r.id)+'" class="bg-red-100 text-red-700 px-3 py-2 rounded-xl text-xs font-bold">Gerar novo link</button></div></div>'}).join("")||'<p class="text-sm text-slate-500">Nenhum solicitante cadastrado ainda.</p>')+'</div>'
+  +'<p class="text-xs text-slate-500">Aviso de pedido novo: pop-up nesta tela a cada sincronização (4s) e notificação do navegador se ativada. Push com o sistema fechado exige chave/backend do OneSignal, que ainda não existe para este sistema.</p>';
+  document.getElementById("al17-form").onsubmit=async function(e){e.preventDefault();var name=document.getElementById("al17-name").value.trim();if(!name)return;
+    if(regs.some(function(r){return norm(r.name)===norm(name)&&r.active!==false})){alert("Já existe solicitante ativo com este nome.");return}
+    regs.push({id:uid("sol"),name:name,role:document.getElementById("al17-role").value.trim(),warehouseId:document.getElementById("al17-wh").value,token:tokenNovo(),active:true,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});
+    await salvar();renderPainel();alert("Solicitante cadastrado. Copie ou envie o link fixo dele.")};
+  document.getElementById("al17-notif").onclick=function(){if(!("Notification" in window)){alert("Este navegador não suporta notificações.");return}Notification.requestPermission().then(function(p){alert(p==="granted"?"Avisos ativados neste aparelho.":"Permissão de aviso não liberada.")})};
+  box.querySelectorAll("[data-copy]").forEach(function(b){b.onclick=function(){var r=regs.find(function(x){return x.id===b.getAttribute("data-copy")});var link=linkSolicitante(r);if(navigator.clipboard)navigator.clipboard.writeText(link).then(function(){alert("Link copiado.")});else prompt("Copie o link:",link)}});
+  box.querySelectorAll("[data-toggle]").forEach(function(b){b.onclick=async function(){var r=regs.find(function(x){return x.id===b.getAttribute("data-toggle")});r.active=r.active===false;r.updatedAt=new Date().toISOString();await salvar();renderPainel()}});
+  box.querySelectorAll("[data-regen]").forEach(function(b){b.onclick=async function(){if(!confirm("Gerar novo link? O link antigo para de funcionar."))return;var r=regs.find(function(x){return x.id===b.getAttribute("data-regen")});r.token=tokenNovo();r.active=true;r.updatedAt=new Date().toISOString();await salvar();renderPainel()}});
+}
+var conhecidos=null;
+function vigiarPedidos(){
+  painel();
+  if(!window.db||!db.state||!Array.isArray(db.state.orders))return;
+  var pend=db.state.orders.filter(function(o){return o.status==="pending"});
+  if(conhecidos===null){conhecidos={};pend.forEach(function(o){conhecidos[o.id]=1});return}
+  pend.forEach(function(o){
+    if(conhecidos[o.id])return;conhecidos[o.id]=1;
+    var txt="Novo pedido de "+(o.requesterName||"solicitante")+": "+(o.lines||[]).map(function(l){return l.itemName+" "+l.qtyRequested+" "+(l.unit||"UN")}).join(", ");
+    var toast=document.createElement("div");toast.style.cssText="position:fixed;right:16px;top:16px;z-index:2147482500;background:#14532d;color:#fff;border-radius:18px;padding:16px;max-width:380px;box-shadow:0 16px 40px rgba(0,0,0,.35);cursor:pointer";
+    toast.innerHTML="<b>📦 Novo pedido solicitado</b><div style='margin-top:6px'>"+esc(txt)+"</div><div style='font-size:12px;margin-top:8px'>Toque para abrir Pedidos solicitados</div>";
+    toast.onclick=function(){toast.remove();if(window.ui&&ui.activateTab)ui.activateTab("requests")};
+    document.body.appendChild(toast);setTimeout(function(){toast.remove()},20000);
+    if("Notification" in window&&Notification.permission==="granted"){try{new Notification("Novo pedido no Almoxarifado",{body:txt})}catch(e){}}
+    try{var AC=window.AudioContext||window.webkitAudioContext;if(AC){var ac=new AC(),osc=ac.createOscillator(),g=ac.createGain();osc.frequency.value=880;g.gain.value=.08;osc.connect(g);g.connect(ac.destination);osc.start();osc.stop(ac.currentTime+.25)}}catch(e){}
+  });
+}
+setInterval(vigiarPedidos,2000);
+document.addEventListener("DOMContentLoaded",function(){setTimeout(vigiarPedidos,500)});
+})();
+</script>
+
 </body>
 </html>
