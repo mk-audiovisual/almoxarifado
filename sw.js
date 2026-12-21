@@ -1,13 +1,16 @@
-/* Almoxarifado (SaneGestão Pro) — service worker v18 (tempo real) */
-const CACHE_NAME = "almoxarifado-v18";
+/* Almoxarifado (SaneGestão Pro) — service worker v19 (tempo real) */
+const CACHE_NAME = "almoxarifado-v19";
 const APP_SHELL = [
     "./",
-    "./index.html","mk-face-auth.js",
+    "./index.html",
+    "./mk-face-auth.js",
     "./tailwind.css",
     "./manifest.webmanifest",
+    "./manifest.json",
+    "./icon-180.png",
     "./icon-192.png",
     "./icon-512.png",
-    "./tutorial-almoxarifado.mp4"
+    "./icon-maskable-512.png"
 ];
 self.addEventListener("install", (event) => {
     event.waitUntil(
@@ -22,6 +25,7 @@ self.addEventListener("activate", (event) => {
     self.clients.claim();
 });
 self.addEventListener("fetch", (event) => {
+    if (event.request.method !== "GET") return;
     const url = event.request.url;
     // Supabase: nunca cachear — sempre rede (dados frescos).
     if (url.indexOf("supabase.co") !== -1) {

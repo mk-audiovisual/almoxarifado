@@ -91,7 +91,30 @@
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0284c7">
-    <title>SaneGestão Pro - Controle de Almoxarifado v15</title>
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Almoxarifado">
+    <meta name="application-name" content="Almoxarifado">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+    <script>
+    /* MK PWA: captura o convite de instalação o mais cedo possível.
+       O banner (fim do body) usa window.__mkDeferredInstall. */
+    window.__mkDeferredInstall = null;
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      window.__mkDeferredInstall = e;
+      window.dispatchEvent(new Event("mk-install-available"));
+    });
+    window.addEventListener("appinstalled", function () {
+      window.__mkDeferredInstall = null;
+      try { localStorage.setItem("mk-pwa-installed-almoxarifado", "1"); } catch (err) {}
+      window.dispatchEvent(new Event("mk-app-installed"));
+    });
+    </script>
+    <title>SaneGestão Pro - Controle de Almoxarifado v19</title>
     <link rel="stylesheet" href="./tailwind.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -1099,7 +1122,7 @@ try{obs=new MutationObserver(function(){tentar()});
                 </div>
                 <div id="user-info" class="text-right flex flex-col items-end gap-2">
                     <div class="flex items-center gap-2">
-                        <span class="mk-version-seal" title="Versão do aplicativo">v18</span>
+                        <span class="mk-version-seal" title="Versão do aplicativo">v19</span>
                         <button type="button" id="mkTutorialBtn" class="mk-tutorial-btn" aria-haspopup="dialog" title="Tutorial em vídeo">▶ Aprenda comigo</button>
                     </div>
                     <div class="flex items-center gap-1 rounded-xl border border-slate-200 bg-white/90 p-1 shadow-sm">
@@ -1439,7 +1462,11 @@ try{obs=new MutationObserver(function(){tentar()});
         }
 
         function enableManifestWhenAllowed() {
+            /* v19: manifest já vem estático no <head> (instalabilidade
+               exige link cedo; ligar no window.onload atrasava/perdia o
+               convite). Só adiciona se por algum motivo não existir. */
             if (IS_FILE_PROTOCOL) return;
+            if (document.querySelector('link[rel="manifest"]')) return;
             const link = document.createElement("link");
             link.rel = "manifest";
             link.href = "./manifest.webmanifest";
@@ -6605,7 +6632,7 @@ if(token){
     var st=document.createElement("style");st.textContent="#mk-gate,#main-app,#team-chat-root,#loader,#mobile-menu-toggle{display:none!important}";document.head.appendChild(st);
     var root=document.createElement("div");root.id="al-v17-requester";
     root.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#f1f5f9;overflow:auto;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#0f172a";
-    root.innerHTML='<div style="max-width:980px;margin:0 auto;padding:18px"><div style="background:#0f2a4a;color:#fff;border-radius:24px;padding:22px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:28px">Solicitar ao Almoxarifado</h1><p id="al17-who" style="margin:6px 0 0;color:#bfdbfe">Conferindo seu link...</p></div><span style="background:#fff8dc;color:#785500;border:1px solid #d4af37;border-radius:999px;padding:6px 12px;font-weight:900;height:fit-content">v18</span></div></div><div id="al17-body" style="margin-top:16px">Carregando materiais...</div></div>';
+    root.innerHTML='<div style="max-width:980px;margin:0 auto;padding:18px"><div style="background:#0f2a4a;color:#fff;border-radius:24px;padding:22px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:28px">Solicitar ao Almoxarifado</h1><p id="al17-who" style="margin:6px 0 0;color:#bfdbfe">Conferindo seu link...</p></div><span style="background:#fff8dc;color:#785500;border:1px solid #d4af37;border-radius:999px;padding:6px 12px;font-weight:900;height:fit-content">v19</span></div></div><div id="al17-body" style="margin-top:16px">Carregando materiais...</div></div>';
     document.body.appendChild(root);
     var me=null,items=[],warehouses={},cart={},cat="TODOS",busca="",soDisponivel=false,meus=[];
     function render(){
@@ -6720,6 +6747,117 @@ function vigiarPedidos(){
 }
 setInterval(vigiarPedidos,2000);
 document.addEventListener("DOMContentLoaded",function(){setTimeout(vigiarPedidos,500)});
+})();
+</script>
+
+
+<script>
+/* ===== MK PWA instalável (padrão reutilizável p/ todos os apps MK) =====
+   Primeira abertura: pede para instalar. Instalado (standalone/
+   appinstalled): nunca mais pede. "Agora não" adia o banner por 7 dias,
+   mas o botão flutuante continua disponível até instalar. */
+(function () {
+  "use strict";
+  var APP = "almoxarifado";
+  var NOME = "Almoxarifado";
+  var KEY_INSTALLED = "mk-pwa-installed-" + APP;
+  var KEY_SNOOZE = "mk-pwa-snooze-" + APP;
+  function standalone() {
+    try {
+      return (window.matchMedia && (window.matchMedia("(display-mode: standalone)").matches ||
+        window.matchMedia("(display-mode: fullscreen)").matches ||
+        window.matchMedia("(display-mode: minimal-ui)").matches)) ||
+        window.navigator.standalone === true;
+    } catch (e) { return false; }
+  }
+  function installedFlag() {
+    try { return localStorage.getItem(KEY_INSTALLED) === "1"; } catch (e) { return false; }
+  }
+  function isIOS() {
+    return /iphone|ipad|ipod/i.test(navigator.userAgent || "") ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  }
+  var banner = null, fab = null;
+  function cleanup() {
+    if (banner) { banner.remove(); banner = null; }
+    if (fab) { fab.remove(); fab = null; }
+  }
+  function doneInstalled() {
+    try { localStorage.setItem(KEY_INSTALLED, "1"); } catch (e) {}
+    cleanup();
+  }
+  async function promptInstall() {
+    var ev = window.__mkDeferredInstall;
+    if (ev && ev.prompt) {
+      try {
+        ev.prompt();
+        var choice = await ev.userChoice;
+        window.__mkDeferredInstall = null;
+        if (choice && choice.outcome === "accepted") { doneInstalled(); return; }
+        snooze();
+      } catch (e) { /* mantém botão para tentar de novo */ }
+      return;
+    }
+    showHelp();
+  }
+  function snooze() {
+    try { localStorage.setItem(KEY_SNOOZE, String(Date.now() + 7 * 24 * 3600 * 1000)); } catch (e) {}
+    if (banner) { banner.remove(); banner = null; }
+  }
+  function showHelp() {
+    var msg = isIOS()
+      ? "No iPhone/iPad: toque em Compartilhar e depois em \u201CAdicionar \u00E0 Tela de In\u00EDcio\u201D."
+      : "Abra o menu do navegador (\u22EE) e toque em \u201CInstalar aplicativo\u201D ou \u201CAdicionar \u00E0 tela inicial\u201D.";
+    var el = document.getElementById("mk-pwa-help");
+    if (el) { el.textContent = msg; el.style.display = "block"; }
+    else alert(msg);
+  }
+  function build() {
+    if (standalone() || installedFlag()) { cleanup(); return; }
+    if (location.protocol === "file:") return;
+    if (!fab) {
+      fab = document.createElement("button");
+      fab.type = "button";
+      fab.textContent = "\uD83D\uDCF2 Instalar app";
+      fab.setAttribute("aria-label", "Instalar o aplicativo " + NOME);
+      fab.style.cssText = "position:fixed;right:14px;bottom:14px;z-index:99998;background:#0284c7;color:#fff;border:0;border-radius:999px;padding:12px 18px;font:700 15px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.28);cursor:pointer";
+      fab.addEventListener("click", promptInstall);
+      document.body.appendChild(fab);
+    }
+    var snoozedUntil = 0;
+    try { snoozedUntil = parseInt(localStorage.getItem(KEY_SNOOZE) || "0", 10) || 0; } catch (e) {}
+    if (banner || Date.now() < snoozedUntil) return;
+    banner = document.createElement("div");
+    banner.setAttribute("role", "dialog");
+    banner.setAttribute("aria-label", "Instalar aplicativo");
+    banner.style.cssText = "position:fixed;left:12px;right:12px;bottom:70px;z-index:99999;max-width:520px;margin:0 auto;background:#0f172a;color:#fff;border-radius:18px;padding:16px;box-shadow:0 16px 40px rgba(0,0,0,.35);font-family:system-ui,sans-serif";
+    banner.innerHTML =
+      '<div style="display:flex;gap:12px;align-items:center">' +
+      '<img src="./icon-192.png" alt="" width="48" height="48" style="border-radius:12px">' +
+      '<div style="flex:1"><strong style="font-size:17px">Instalar o ' + NOME + '</strong>' +
+      '<div style="opacity:.85;font-size:14px;margin-top:2px">Instale na primeira abertura para abrir direto da tela inicial, igual aplicativo.</div></div></div>' +
+      '<div id="mk-pwa-help" style="display:none;margin-top:10px;font-size:14px;background:rgba(255,255,255,.12);border-radius:10px;padding:10px"></div>' +
+      '<div style="display:flex;gap:10px;margin-top:14px">' +
+      '<button type="button" id="mk-pwa-install" style="flex:1;background:#0284c7;color:#fff;border:0;border-radius:12px;padding:13px;font:800 16px system-ui,sans-serif;cursor:pointer">Instalar agora</button>' +
+      '<button type="button" id="mk-pwa-later" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:12px;padding:13px 16px;font:700 15px system-ui,sans-serif;cursor:pointer">Agora n\u00E3o</button></div>';
+    document.body.appendChild(banner);
+    banner.querySelector("#mk-pwa-install").addEventListener("click", promptInstall);
+    banner.querySelector("#mk-pwa-later").addEventListener("click", snooze);
+  }
+  window.addEventListener("mk-install-available", build);
+  window.addEventListener("mk-app-installed", doneInstalled);
+  if (window.matchMedia) {
+    ["standalone", "fullscreen"].forEach(function (m) {
+      try { window.matchMedia("(display-mode: " + m + ")").addEventListener("change", build); } catch (e) {}
+    });
+  }
+  if (navigator.getInstalledRelatedApps) {
+    navigator.getInstalledRelatedApps().then(function (apps) {
+      if (apps && apps.length) doneInstalled();
+    }).catch(function () {});
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build);
+  else build();
 })();
 </script>
 
