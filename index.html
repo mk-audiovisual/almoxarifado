@@ -114,7 +114,7 @@
       window.dispatchEvent(new Event("mk-app-installed"));
     });
     </script>
-    <title>SaneGestão Pro - Controle de Almoxarifado v19</title>
+    <title>SaneGestão Pro - Controle de Almoxarifado v20</title>
     <link rel="stylesheet" href="./tailwind.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -907,6 +907,75 @@
             border-color: #475569 !important;
         }
     </style>
+
+<style id="mk-v20-mobile">
+/* v20 — celular: sem corte lateral, botões legíveis, menu fora do conteúdo */
+html,body{max-width:100%;overflow-x:hidden}
+*,*::before,*::after{box-sizing:border-box}
+img,table,input,select,textarea,button{max-width:100%}
+/* Contraste dos botões pastel também no tema escuro */
+html.theme-dark button.bg-emerald-100{background:#a7f3d0!important;color:#065f46!important}
+html.theme-dark button.bg-amber-100{background:#fde68a!important;color:#92400e!important}
+html.theme-dark button.bg-slate-200{background:#e2e8f0!important;color:#1e293b!important}
+html.theme-dark button.bg-red-100{background:#fecaca!important;color:#991b1b!important}
+html.theme-dark button.bg-blue-100{background:#bfdbfe!important;color:#1e40af!important}
+@media (max-width:767px){
+  #main-app{width:100%;min-width:0}
+  #main-app>main{padding:12px!important;width:100%;min-width:0;overflow-x:hidden}
+  #main-app>main>header{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px;margin-bottom:18px}
+  #main-app>main>header>div:first-of-type{flex:1 1 180px;min-width:0}
+  #view-title{font-size:24px!important;line-height:1.15;overflow-wrap:anywhere}
+  #user-info{flex:1 1 100%;align-items:flex-start!important;text-align:left!important}
+  #user-info>div{flex-wrap:wrap}
+  /* Menu vira botão no cabeçalho (script abaixo), nunca flutua sobre cartões */
+  #mobile-menu-toggle{position:static!important;flex:0 0 44px;width:44px;height:44px;margin:0}
+  /* Cartões do painel e escopos: 1 coluna, largura total */
+  #tab-dash .grid,#tab-stock .grid{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+  #tab-dash .grid>div{padding:16px!important;min-width:0}
+  [id^="btn-scope-"]{width:100%;min-height:64px;padding:14px 16px!important;text-align:left}
+  [id^="btn-scope-"] p:first-child{color:#475569!important;font-size:12px!important;letter-spacing:.04em}
+  html.theme-dark [id^="btn-scope-"] p:first-child{color:#cbd5e1!important}
+  html.theme-dark [id^="btn-scope-"] p:last-child{color:#f8fafc!important}
+  #btn-scope-all{width:100%;min-height:44px}
+  /* Busca e ações do topo */
+  #tab-stock input,#tab-stock select{width:100%!important;font-size:16px}
+  #tab-stock .flex.gap-3{width:100%}
+  #tab-stock .flex.gap-3>button{flex:1 1 100%;min-height:48px;white-space:normal;line-height:1.25;padding:12px!important}
+  /* Tabela de estoque vira cartões */
+  #tab-stock .overflow-x-auto{overflow:visible!important;background:transparent!important;border:0!important;box-shadow:none!important}
+  #tab-stock table,#tab-stock tbody{display:block;width:100%}
+  #tab-stock thead{display:none!important}
+  #table-stock tr{display:block;width:100%;margin:0 0 12px;padding:10px 14px;background:#fff;border:1px solid #e2e8f0;border-radius:18px;box-shadow:0 6px 18px rgba(15,23,42,.07)}
+  html.theme-dark #table-stock tr{background:#1e293b;border-color:#334155}
+  #table-stock td{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;padding:8px 0!important;text-align:right;overflow-wrap:anywhere;border:0!important}
+  #table-stock td::before{content:attr(data-label);flex:0 0 auto;text-align:left;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#64748b}
+  html.theme-dark #table-stock td::before{color:#94a3b8}
+  #table-stock td[data-label="Item"]{font-size:16px;color:#0f172a!important}
+  html.theme-dark #table-stock td[data-label="Item"]{color:#f8fafc!important}
+  #table-stock td.stock-actions-cell{display:block;text-align:left}
+  #table-stock td.stock-actions-cell::before{display:block;margin-bottom:7px}
+  #table-stock td.stock-actions-cell>div{display:block!important;width:100%}
+  #table-stock td.stock-actions-cell .flex{display:grid!important;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+  #table-stock td.stock-actions-cell button{width:100%;min-height:46px;padding:10px 8px!important;font-size:13px!important;line-height:1.2;white-space:normal;border-radius:12px}
+  #table-stock td[data-label="Solicitar"] button{grid-column:1/-1}
+  /* Demais tabelas/abas sem estourar a tela */
+  .overflow-auto,.overflow-x-auto{max-width:100%;-webkit-overflow-scrolling:touch}
+  select{min-width:0!important}
+  #api-report-employee,#audit-filter-action{width:100%}
+  button{min-height:40px}
+  input,select,textarea{font-size:16px}
+  #modal-panel{width:calc(100vw - 24px)!important;max-width:calc(100vw - 24px)!important;max-height:92dvh;overflow-y:auto}
+  #team-chat-root{right:12px!important;bottom:12px!important}
+}
+</style>
+<script>
+/* v20: menu do celular dentro do cabeçalho, sem cobrir o conteúdo ao rolar */
+document.addEventListener("DOMContentLoaded",function(){
+  var btn=document.getElementById("mobile-menu-toggle");
+  var header=document.querySelector("#main-app > main > header");
+  if(btn&&header&&btn.parentNode!==header)header.insertBefore(btn,header.firstChild);
+});
+</script>
 </head>
 <body class="min-h-screen flex flex-col">
 <script>/* MK login-digitavel: abertura NUNCA espera a Central e NUNCA rouba foco.
@@ -1122,7 +1191,7 @@ try{obs=new MutationObserver(function(){tentar()});
                 </div>
                 <div id="user-info" class="text-right flex flex-col items-end gap-2">
                     <div class="flex items-center gap-2">
-                        <span class="mk-version-seal" title="Versão do aplicativo">v19</span>
+                        <span class="mk-version-seal" title="Versão do aplicativo">v20</span>
                         <button type="button" id="mkTutorialBtn" class="mk-tutorial-btn" aria-haspopup="dialog" title="Tutorial em vídeo">▶ Aprenda comigo</button>
                     </div>
                     <div class="flex items-center gap-1 rounded-xl border border-slate-200 bg-white/90 p-1 shadow-sm">
@@ -3058,18 +3127,18 @@ try{obs=new MutationObserver(function(){tentar()});
                 const filtered = scoped.filter((i) => i.name.toLowerCase().includes(filter) || i.category.toLowerCase().includes(filter) || String(i.code || "").toLowerCase().includes(filter));
                 tbody.innerHTML = filtered.map((i) => `
                     <tr>
-                        ${col("viewStock_code") ? `<td class="px-6 py-4 text-xs font-mono">${i.code || "-"}</td>` : ""}
-                        ${col("viewStock_item") ? `<td class="px-6 py-4 font-bold text-slate-700">${i.name}</td>` : ""}
-                        ${col("viewStock_category") ? `<td class="px-6 py-4 text-xs">${i.category}</td>` : ""}
-                        ${col("viewStock_area") ? `<td class="px-6 py-4 text-xs">${i.area === "SABESP" ? "SABESP" : "PRÓPRIO"}</td>` : ""}
+                        ${col("viewStock_code") ? `<td data-label="Código" class="px-6 py-4 text-xs font-mono">${i.code || "-"}</td>` : ""}
+                        ${col("viewStock_item") ? `<td data-label="Item" class="px-6 py-4 font-bold text-slate-700">${i.name}</td>` : ""}
+                        ${col("viewStock_category") ? `<td data-label="Categoria" class="px-6 py-4 text-xs">${i.category}</td>` : ""}
+                        ${col("viewStock_area") ? `<td data-label="Área" class="px-6 py-4 text-xs">${i.area === "SABESP" ? "SABESP" : "PRÓPRIO"}</td>` : ""}
                         ${col("viewStock_qty")
-                    ? `<td class="px-6 py-4 font-black">${i.qty} ${i.unit || "UN"}${canOutputItem(i) && Number(i.qty || 0) === 0
+                    ? `<td data-label="Quantidade" class="px-6 py-4 font-black">${i.qty} ${i.unit || "UN"}${canOutputItem(i) && Number(i.qty || 0) === 0
                         ? '<span class="block text-red-600 text-[10px] font-bold mt-1 leading-tight">Estoque zerado — <span class="underline">permite solicitar</span></span>'
                         : ""}</td>`
                     : ""}
-                        ${col("viewStock_min") ? `<td class="px-6 py-4 text-slate-400">${i.minQty} ${i.unit || "UN"}</td>` : ""}
+                        ${col("viewStock_min") ? `<td data-label="Mínimo" class="px-6 py-4 text-slate-400">${i.minQty} ${i.unit || "UN"}</td>` : ""}
                         ${col("viewStock_status")
-                    ? `<td class="px-6 py-4">
+                    ? `<td data-label="Status" class="px-6 py-4">
                             <span class="px-2 py-1 rounded-full text-[10px] font-bold ${
     Number(i.qty || 0) === 0 ? "bg-red-200 text-red-700 ring-1 ring-red-300" : (i.qty <= i.minQty ? "bg-red-100 text-red-600" : "bg-green-100 text-green-600")
 }">
@@ -3079,7 +3148,7 @@ try{obs=new MutationObserver(function(){tentar()});
                         </td>`
                     : ""}
                         ${col("viewStock_entryCol")
-                    ? `<td class="px-6 py-4 text-right">
+                    ? `<td data-label="Entrada" class="stock-actions-cell px-6 py-4 text-right">
                             <div class="flex justify-end">
                                 ${auth.hasPermission("canAddEntry")
                                     ? `
@@ -3095,7 +3164,7 @@ try{obs=new MutationObserver(function(){tentar()});
                         </td>`
                     : ""}
                         ${col("viewStock_exitCol")
-                    ? `<td class="px-6 py-4 text-right">
+                    ? `<td data-label="Solicitar" class="stock-actions-cell px-6 py-4 text-right">
                             <div class="flex justify-end items-center gap-2">
                                 ${canRequest
                                     ? (canOutputItem(i)
@@ -6632,7 +6701,7 @@ if(token){
     var st=document.createElement("style");st.textContent="#mk-gate,#main-app,#team-chat-root,#loader,#mobile-menu-toggle{display:none!important}";document.head.appendChild(st);
     var root=document.createElement("div");root.id="al-v17-requester";
     root.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#f1f5f9;overflow:auto;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#0f172a";
-    root.innerHTML='<div style="max-width:980px;margin:0 auto;padding:18px"><div style="background:#0f2a4a;color:#fff;border-radius:24px;padding:22px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:28px">Solicitar ao Almoxarifado</h1><p id="al17-who" style="margin:6px 0 0;color:#bfdbfe">Conferindo seu link...</p></div><span style="background:#fff8dc;color:#785500;border:1px solid #d4af37;border-radius:999px;padding:6px 12px;font-weight:900;height:fit-content">v19</span></div></div><div id="al17-body" style="margin-top:16px">Carregando materiais...</div></div>';
+    root.innerHTML='<div style="max-width:980px;margin:0 auto;padding:18px"><div style="background:#0f2a4a;color:#fff;border-radius:24px;padding:22px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:28px">Solicitar ao Almoxarifado</h1><p id="al17-who" style="margin:6px 0 0;color:#bfdbfe">Conferindo seu link...</p></div><span style="background:#fff8dc;color:#785500;border:1px solid #d4af37;border-radius:999px;padding:6px 12px;font-weight:900;height:fit-content">v20</span></div></div><div id="al17-body" style="margin-top:16px">Carregando materiais...</div></div>';
     document.body.appendChild(root);
     var me=null,items=[],warehouses={},cart={},cat="TODOS",busca="",soDisponivel=false,meus=[];
     function render(){
@@ -6737,7 +6806,7 @@ function vigiarPedidos(){
   pend.forEach(function(o){
     if(conhecidos[o.id])return;conhecidos[o.id]=1;
     var txt="Novo pedido de "+(o.requesterName||"solicitante")+": "+(o.lines||[]).map(function(l){return l.itemName+" "+l.qtyRequested+" "+(l.unit||"UN")}).join(", ");
-    var toast=document.createElement("div");toast.style.cssText="position:fixed;right:16px;top:16px;z-index:2147482500;background:#14532d;color:#fff;border-radius:18px;padding:16px;max-width:380px;box-shadow:0 16px 40px rgba(0,0,0,.35);cursor:pointer";
+    var toast=document.createElement("div");toast.style.cssText="position:fixed;right:16px;top:16px;z-index:2147482500;background:#14532d;color:#fff;border-radius:18px;padding:16px;max-width:min(380px,calc(100vw - 32px));box-shadow:0 16px 40px rgba(0,0,0,.35);cursor:pointer";
     toast.innerHTML="<b>📦 Novo pedido solicitado</b><div style='margin-top:6px'>"+esc(txt)+"</div><div style='font-size:12px;margin-top:8px'>Toque para abrir Pedidos solicitados</div>";
     toast.onclick=function(){toast.remove();if(window.ui&&ui.activateTab)ui.activateTab("requests")};
     document.body.appendChild(toast);setTimeout(function(){toast.remove()},20000);

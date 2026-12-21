@@ -1,5 +1,5 @@
-/* Almoxarifado (SaneGestão Pro) — service worker v19 (tempo real) */
-const CACHE_NAME = "almoxarifado-v19";
+/* Almoxarifado (SaneGestão Pro) — service worker v20 (tempo real) */
+const CACHE_NAME = "almoxarifado-v20";
 const APP_SHELL = [
     "./",
     "./index.html",
