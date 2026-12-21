@@ -114,7 +114,7 @@
       window.dispatchEvent(new Event("mk-app-installed"));
     });
     </script>
-    <title>SaneGestão Pro - Controle de Almoxarifado v21</title>
+    <title>SaneGestão Pro - Controle de Almoxarifado v22</title>
     <link rel="stylesheet" href="./tailwind.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -1191,7 +1191,7 @@ try{obs=new MutationObserver(function(){tentar()});
                 </div>
                 <div id="user-info" class="text-right flex flex-col items-end gap-2">
                     <div class="flex items-center gap-2">
-                        <span class="mk-version-seal" title="Versão do aplicativo">v21</span>
+                        <span class="mk-version-seal" title="Versão do aplicativo">v22</span>
                         <button type="button" id="mkTutorialBtn" class="mk-tutorial-btn" aria-haspopup="dialog" title="Tutorial em vídeo">▶ Aprenda comigo</button>
                     </div>
                     <div class="flex items-center gap-1 rounded-xl border border-slate-200 bg-white/90 p-1 shadow-sm">
@@ -6533,17 +6533,17 @@ if(document.readyState === "complete"){ setTimeout(function(){ micEnhanceStatic(
 <div id="mkTutorialModal" role="dialog" aria-modal="true" aria-labelledby="mkTutorialTitulo">
   <div class="mk-tutorial-box">
     <div class="mk-tutorial-head"><h2 id="mkTutorialTitulo">Aprenda comigo — Tutorial em vídeo</h2><button id="mkTutorialClose" type="button">Fechar</button></div>
-    <video id="mkTutorialVideo" controls playsinline preload="metadata" src="tutorial-almoxarifado.mp4"></video>
+    <video id="mkTutorialVideo" controls playsinline preload="metadata" src="tutorial-almoxarifado.mp4?v=22"></video>
     <ol class="mk-tutorial-steps">
-      <li>Entre com o seu login; somente as funções liberadas para você aparecem.</li>
-      <li>No Painel, confira estoque baixo, pedidos em aberto e entregas do dia.</li>
-      <li>Em Meu Estoque, cadastre materiais, importe planilha e registre entradas e saídas.</li>
-      <li>Na Busca Geral, encontre uma peça; em Pedidos, acompanhe cada solicitação.</li>
-      <li>No Controle de EPI, cadastre funcionários e registre entregas e trocas com data.</li>
-      <li>Em Pedidos solicitados, cadastre líderes/solicitantes e envie o link fixo; separe o pedido e entregue com assinatura azul na tela para baixar o estoque.</li>
-      <li>Em Relatórios, filtre por período e exporte em planilha ou PDF.</li>
-      <li>Na Administração, gerencie armazéns, fornecedores, configurações e backup.</li>
-      <li>Sem internet, os dados ficam no aparelho e sincronizam quando a conexão voltar.</li>
+      <li>Entrada: escolha o item, informe a quantidade e confirme para aumentar o saldo.</li>
+      <li>Pedidos pelo link: cada solicitante usa seu link fixo individual e envia material, equipamento, ferramenta ou EPI.</li>
+      <li>Separar: ao chegar o aviso, abra Pedidos, confira e toque em Separar pedido.</li>
+      <li>Assinatura: na entrega, o solicitante assina em azul na tela; somente então o estoque é baixado.</li>
+      <li>Estoque, foto e QR: cada produto tem foto e QR próprio; imprima a etiqueta e leia pela câmera.</li>
+      <li>Empréstimo e devolução: registre quem pegou e o prazo; ao devolver, o saldo volta.</li>
+      <li>EPI: sincronizado com o sistema da Dani e da Stephanie, sem duplicar.</li>
+      <li>Relatórios: filtre por período, gere planilha ou PDF e acompanhe o estoque mínimo.</li>
+      <li>Instalar: na primeira abertura, toque em Instalar agora; depois de instalado, o aviso não volta.</li>
     </ol>
   </div>
 </div>
@@ -6704,7 +6704,7 @@ if(token){
     var st=document.createElement("style");st.textContent="#mk-gate,#main-app,#team-chat-root,#loader,#mobile-menu-toggle{display:none!important}";document.head.appendChild(st);
     var root=document.createElement("div");root.id="al-v17-requester";
     root.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#f1f5f9;overflow:auto;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#0f172a";
-    root.innerHTML='<div style="max-width:980px;margin:0 auto;padding:18px"><div style="background:#0f2a4a;color:#fff;border-radius:24px;padding:22px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:28px">Solicitar ao Almoxarifado</h1><p id="al17-who" style="margin:6px 0 0;color:#bfdbfe">Conferindo seu link...</p></div><span style="background:#fff8dc;color:#785500;border:1px solid #d4af37;border-radius:999px;padding:6px 12px;font-weight:900;height:fit-content">v21</span></div></div><div id="al17-body" style="margin-top:16px">Carregando materiais...</div></div>';
+    root.innerHTML='<div style="max-width:980px;margin:0 auto;padding:18px"><div style="background:#0f2a4a;color:#fff;border-radius:24px;padding:22px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:28px">Solicitar ao Almoxarifado</h1><p id="al17-who" style="margin:6px 0 0;color:#bfdbfe">Conferindo seu link...</p></div><span style="background:#fff8dc;color:#785500;border:1px solid #d4af37;border-radius:999px;padding:6px 12px;font-weight:900;height:fit-content">v22</span></div></div><div id="al17-body" style="margin-top:16px">Carregando materiais...</div></div>';
     document.body.appendChild(root);
     var me=null,items=[],warehouses={},cart={},cat="TODOS",busca="",soDisponivel=false,meus=[];
     function render(){

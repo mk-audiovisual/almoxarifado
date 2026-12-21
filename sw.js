@@ -1,5 +1,5 @@
-/* Almoxarifado (SaneGestão Pro) — service worker v21 (tempo real) */
-const CACHE_NAME = "almoxarifado-v21";
+/* Almoxarifado (SaneGestão Pro) — service worker v22 (tempo real) */
+const CACHE_NAME = "almoxarifado-v22";
 const APP_SHELL = [
     "./",
     "./index.html",
@@ -10,7 +10,8 @@ const APP_SHELL = [
     "./icon-180.png",
     "./icon-192.png",
     "./icon-512.png",
-    "./icon-maskable-512.png"
+    "./icon-maskable-512.png",
+    "./tutorial-almoxarifado.mp4"
 ];
 self.addEventListener("install", (event) => {
     event.waitUntil(
