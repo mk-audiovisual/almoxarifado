@@ -1,5 +1,5 @@
-/* Almoxarifado (SaneGestão Pro) — service worker v17 (tempo real) */
-const CACHE_NAME = "almoxarifado-v17";
+/* Almoxarifado (SaneGestão Pro) — service worker v18 (tempo real) */
+const CACHE_NAME = "almoxarifado-v18";
 const APP_SHELL = [
     "./",
     "./index.html","mk-face-auth.js",

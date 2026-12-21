@@ -1099,7 +1099,7 @@ try{obs=new MutationObserver(function(){tentar()});
                 </div>
                 <div id="user-info" class="text-right flex flex-col items-end gap-2">
                     <div class="flex items-center gap-2">
-                        <span class="mk-version-seal" title="Versão do aplicativo">v17</span>
+                        <span class="mk-version-seal" title="Versão do aplicativo">v18</span>
                         <button type="button" id="mkTutorialBtn" class="mk-tutorial-btn" aria-haspopup="dialog" title="Tutorial em vídeo">▶ Aprenda comigo</button>
                     </div>
                     <div class="flex items-center gap-1 rounded-xl border border-slate-200 bg-white/90 p-1 shadow-sm">
@@ -2237,6 +2237,11 @@ try{obs=new MutationObserver(function(){tentar()});
             } catch (e) {}
             return null;
         }
+        function podeCadastrarPessoas() {
+            var s = sessaoAtual();
+            return !!(s && (s.admin === true || String(s.login || "").trim().toLowerCase() === "claudinho"));
+        }
+        window.__mkPodeCadastrarPessoas = podeCadastrarPessoas;
         function abasLiberadas() {
             var s = sessaoAtual();
             /* Administrador mestre (admin=true na Central ou login
@@ -2254,6 +2259,8 @@ try{obs=new MutationObserver(function(){tentar()});
             });
             /* Se a aba atual deixou de ser liberada e o app já está aberto,
                vai para a primeira aba liberada que o cargo interno permite. */
+            var empForm = document.getElementById("api-employee-form");
+            if (empForm) empForm.style.display = podeCadastrarPessoas() ? "" : "none";
             var mainApp = document.getElementById("main-app");
             if (mainApp && !mainApp.classList.contains("hidden") && auth && auth.currentUser && ok.indexOf(ui.currentTab) === -1) {
                 for (var i = 0; i < ok.length; i++) {
@@ -3701,6 +3708,7 @@ try{obs=new MutationObserver(function(){tentar()});
             },
             async addApiEmployee(e) {
                 e.preventDefault();
+                if (!podeCadastrarPessoas()) return alert("Cadastrar pessoas é só no login do Claudinho.");
                 if (!this.must("canManageStock", "Sem permissão para cadastrar funcionários de EPI.")) return;
                 const name = String(document.getElementById("api-emp-name")?.value || "").trim();
                 const documentId = String(document.getElementById("api-emp-doc")?.value || "").trim();
@@ -6267,6 +6275,7 @@ logic.deleteSelectedApiEmployee = async function(){
   return logic.deleteApiEmployee(id);
 };
 logic.deleteApiEmployee = async function(id){
+  if(!(window.__mkPodeCadastrarPessoas && window.__mkPodeCadastrarPessoas())){ alert("Gerenciar pessoas é só no login do Claudinho."); return; }
   if(!logic.must("canManageStock", "Sem permissão para excluir funcionário de EPI.")) return;
   var emp = (db.state.apiEmployees || []).find(function(x){ return x.id === id; });
   if(!emp) return;
@@ -6596,7 +6605,7 @@ if(token){
     var st=document.createElement("style");st.textContent="#mk-gate,#main-app,#team-chat-root,#loader,#mobile-menu-toggle{display:none!important}";document.head.appendChild(st);
     var root=document.createElement("div");root.id="al-v17-requester";
     root.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#f1f5f9;overflow:auto;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#0f172a";
-    root.innerHTML='<div style="max-width:980px;margin:0 auto;padding:18px"><div style="background:#0f2a4a;color:#fff;border-radius:24px;padding:22px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:28px">Solicitar ao Almoxarifado</h1><p id="al17-who" style="margin:6px 0 0;color:#bfdbfe">Conferindo seu link...</p></div><span style="background:#fff8dc;color:#785500;border:1px solid #d4af37;border-radius:999px;padding:6px 12px;font-weight:900;height:fit-content">v17</span></div></div><div id="al17-body" style="margin-top:16px">Carregando materiais...</div></div>';
+    root.innerHTML='<div style="max-width:980px;margin:0 auto;padding:18px"><div style="background:#0f2a4a;color:#fff;border-radius:24px;padding:22px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:28px">Solicitar ao Almoxarifado</h1><p id="al17-who" style="margin:6px 0 0;color:#bfdbfe">Conferindo seu link...</p></div><span style="background:#fff8dc;color:#785500;border:1px solid #d4af37;border-radius:999px;padding:6px 12px;font-weight:900;height:fit-content">v18</span></div></div><div id="al17-body" style="margin-top:16px">Carregando materiais...</div></div>';
     document.body.appendChild(root);
     var me=null,items=[],warehouses={},cart={},cat="TODOS",busca="",soDisponivel=false,meus=[];
     function render(){
@@ -6666,6 +6675,7 @@ if(token){
 }
 
 /* ---------- painel do almoxarifado: solicitantes + alerta ---------- */
+function podePessoas(){try{var s=JSON.parse(localStorage.getItem("mk-sessao-almoxarifado")||"null");return !!(s&&s.exp&&Date.now()<s.exp&&(s.admin===true||String(s.login||"").trim().toLowerCase()==="claudinho"))}catch(e){return false}}
 function requesters(){if(!window.db||!db.state)return[];if(!Array.isArray(db.state.requesters))db.state.requesters=[];return db.state.requesters}
 function salvar(){return window.db&&db.save?db.save():Promise.resolve()}
 function painel(){
@@ -6676,13 +6686,13 @@ function painel(){
 function renderPainel(){
   var box=document.getElementById("al17-admin");if(!box)return;
   var whs=(window.db&&db.state.warehouses)||[];
-  var regs=requesters();
-  box.innerHTML='<div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3"><div><h3 class="text-xl font-bold">Pedidos solicitados</h3><p class="text-sm text-slate-500">Cadastre funcionários/líderes, envie o link fixo individual e acompanhe: pendente → separado → entregue com assinatura.</p></div>'
+  var regs=requesters(); var pode=podePessoas();
+  box.innerHTML='<div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3"><div><h3 class="text-xl font-bold">Pedidos solicitados</h3><p class="text-sm text-slate-500">Acompanhe os pedidos: pendente → separado → entregue com assinatura. Cadastrar pessoas/solicitantes é só no login do Claudinho.</p></div>'
   +'<button type="button" id="al17-notif" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-xs font-bold">Ativar avisos neste aparelho</button></div>'
-  +'<form id="al17-form" class="grid md:grid-cols-5 gap-3"><input id="al17-name" required placeholder="Nome do funcionário/líder" class="p-3 border rounded-xl md:col-span-2"><input id="al17-role" placeholder="Função/equipe (ex.: líder)" class="p-3 border rounded-xl"><select id="al17-wh" class="p-3 border rounded-xl"><option value="all">Todos os armazéns</option>'+whs.map(function(w){return '<option value="'+esc(w.id)+'">'+esc(w.name)+'</option>'}).join("")+'</select><button class="bg-emerald-600 text-white rounded-xl font-bold py-3">Cadastrar solicitante</button></form>'
-  +'<div class="space-y-2">'+(regs.map(function(r){var link=linkSolicitante(r);return '<div class="border rounded-2xl p-3 flex flex-col lg:flex-row lg:items-center gap-3 '+(r.active===false?"opacity-50":"")+'"><div class="flex-1 min-w-0"><b>'+esc(r.name)+'</b> <span class="text-xs text-slate-500">'+esc(r.role||"Solicitante")+' • '+(r.active===false?"desativado":"ativo")+'</span><div class="text-xs text-blue-700 break-all">'+esc(link)+'</div></div><div class="flex gap-2 flex-wrap"><button data-copy="'+esc(r.id)+'" class="bg-slate-800 text-white px-3 py-2 rounded-xl text-xs font-bold">Copiar link</button><a target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent("Olá "+r.name+", este é seu link fixo para solicitar materiais, equipamentos e EPI ao almoxarifado: "+link)+'" class="bg-green-600 text-white px-3 py-2 rounded-xl text-xs font-bold">Enviar no WhatsApp</a><button data-toggle="'+esc(r.id)+'" class="bg-amber-100 text-amber-800 px-3 py-2 rounded-xl text-xs font-bold">'+(r.active===false?"Reativar":"Desativar")+'</button><button data-regen="'+esc(r.id)+'" class="bg-red-100 text-red-700 px-3 py-2 rounded-xl text-xs font-bold">Gerar novo link</button></div></div>'}).join("")||'<p class="text-sm text-slate-500">Nenhum solicitante cadastrado ainda.</p>')+'</div>'
+  +(pode?'<form id="al17-form" class="grid md:grid-cols-5 gap-3"><input id="al17-name" required placeholder="Nome do funcionário/líder" class="p-3 border rounded-xl md:col-span-2"><input id="al17-role" placeholder="Função/equipe (ex.: líder)" class="p-3 border rounded-xl"><select id="al17-wh" class="p-3 border rounded-xl"><option value="all">Todos os armazéns</option>'+whs.map(function(w){return '<option value="'+esc(w.id)+'">'+esc(w.name)+'</option>'}).join("")+'</select><button class="bg-emerald-600 text-white rounded-xl font-bold py-3">Cadastrar solicitante</button></form>'
+  +'<div class="space-y-2">'+(regs.map(function(r){var link=linkSolicitante(r);return '<div class="border rounded-2xl p-3 flex flex-col lg:flex-row lg:items-center gap-3 '+(r.active===false?"opacity-50":"")+'"><div class="flex-1 min-w-0"><b>'+esc(r.name)+'</b> <span class="text-xs text-slate-500">'+esc(r.role||"Solicitante")+' • '+(r.active===false?"desativado":"ativo")+'</span><div class="text-xs text-blue-700 break-all">'+esc(link)+'</div></div><div class="flex gap-2 flex-wrap"><button data-copy="'+esc(r.id)+'" class="bg-slate-800 text-white px-3 py-2 rounded-xl text-xs font-bold">Copiar link</button><a target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent("Olá "+r.name+", este é seu link fixo para solicitar materiais, equipamentos e EPI ao almoxarifado: "+link)+'" class="bg-green-600 text-white px-3 py-2 rounded-xl text-xs font-bold">Enviar no WhatsApp</a><button data-toggle="'+esc(r.id)+'" class="bg-amber-100 text-amber-800 px-3 py-2 rounded-xl text-xs font-bold">'+(r.active===false?"Reativar":"Desativar")+'</button><button data-regen="'+esc(r.id)+'" class="bg-red-100 text-red-700 px-3 py-2 rounded-xl text-xs font-bold">Gerar novo link</button></div></div>'}).join("")||'<p class="text-sm text-slate-500">Nenhum solicitante cadastrado ainda.</p>')+'</div>':'<p class="text-sm text-slate-500">Você pode ver, separar e entregar pedidos. Cadastro de pessoas fica só com o Claudinho.</p>')
   +'<p class="text-xs text-slate-500">Aviso de pedido novo: pop-up nesta tela a cada sincronização (4s) e notificação do navegador se ativada. Push com o sistema fechado exige chave/backend do OneSignal, que ainda não existe para este sistema.</p>';
-  document.getElementById("al17-form").onsubmit=async function(e){e.preventDefault();var name=document.getElementById("al17-name").value.trim();if(!name)return;
+  var form17=document.getElementById("al17-form"); if(form17) form17.onsubmit=async function(e){e.preventDefault();if(!podePessoas()){alert("Cadastrar pessoas é só no login do Claudinho.");return}var name=document.getElementById("al17-name").value.trim();if(!name)return;
     if(regs.some(function(r){return norm(r.name)===norm(name)&&r.active!==false})){alert("Já existe solicitante ativo com este nome.");return}
     regs.push({id:uid("sol"),name:name,role:document.getElementById("al17-role").value.trim(),warehouseId:document.getElementById("al17-wh").value,token:tokenNovo(),active:true,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});
     await salvar();renderPainel();alert("Solicitante cadastrado. Copie ou envie o link fixo dele.")};
